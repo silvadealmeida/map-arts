@@ -60,4 +60,13 @@
     <string name="creative_hub_secondary_action">Open gallery</string>
     <string name="creative_hub_footer_title">What changed</string>
     <string name="creative_hub_footer_description">Home is now centered on making art, not browsing storage. This keeps the current Kotlin project intact while moving the product toward a more modern native experience.</string>
+    <string name="create_editor_eyebrow">Creative session</string>
+    <string name="create_editor_eyebrow_loading">Generating preview</string>
+    <string name="create_editor_eyebrow_ready">Preview ready</string>
+    <string name="create_editor_loading_subtitle">We are composing a map-based artwork from your current location. The preview takes the full stage while the rendering finishes.</string>
+    <string name="create_editor_ready_subtitle">Your artwork is ready to be named and saved. Give it a title that feels personal and keep a short note if the place deserves context.</string>
+    <string name="create_editor_error_subtitle">The editor could not prepare this artwork. You can retry without losing the current flow.</string>
+    <string name="create_editor_title_ready">Refine your new artwork</string>
+    <string name="create_editor_form_title">Finish the piece</string>
+    <string name="create_editor_form_subtitle">A clear title and a short description make the gallery feel curated instead of just stored.</string>
 </resources>

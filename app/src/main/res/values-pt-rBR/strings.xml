@@ -60,4 +60,13 @@
     <string name="creative_hub_secondary_action">Abrir galeria</string>
     <string name="creative_hub_footer_title">O que mudou</string>
     <string name="creative_hub_footer_description">A tela inicial agora é centrada em criar arte, não em navegar pelo armazenamento. Isso preserva o projeto em Kotlin enquanto empurra o produto para uma experiência nativa mais moderna.</string>
+    <string name="create_editor_eyebrow">Sessão criativa</string>
+    <string name="create_editor_eyebrow_loading">Gerando prévia</string>
+    <string name="create_editor_eyebrow_ready">Prévia pronta</string>
+    <string name="create_editor_loading_subtitle">Estamos compondo uma arte de mapa a partir da sua localização atual. A prévia ocupa o palco principal enquanto a renderização termina.</string>
+    <string name="create_editor_ready_subtitle">Sua arte está pronta para receber nome e ser salva. Dê um título mais pessoal e registre uma nota curta se esse lugar merecer contexto.</string>
+    <string name="create_editor_error_subtitle">O editor não conseguiu preparar essa arte. Você pode tentar de novo sem sair do fluxo atual.</string>
+    <string name="create_editor_title_ready">Refine sua nova arte</string>
+    <string name="create_editor_form_title">Finalize a peça</string>
+    <string name="create_editor_form_subtitle">Um título claro e uma descrição curta deixam a galeria mais curada e menos parecida com armazenamento bruto.</string>
 </resources>

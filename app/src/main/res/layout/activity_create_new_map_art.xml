@@ -1,18 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
-    xmlns:tools="http://schemas.android.com/tools"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:fillViewport="true"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="#FF07111B"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
-
+        android:layout_height="wrap_content"
+        android:background="#FF07111B"
         android:orientation="vertical"
-        android:background="@color/light_l5"
-        android:layout_height="match_parent">
+        android:paddingStart="16dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="24dp">
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -20,116 +24,171 @@
 
             <ImageButton
                 android:id="@+id/backIB"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:padding="8dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_alignParentStart="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
                 android:src="@drawable/ic_arrow_back"
-                android:layout_centerVertical="true"
-                android:layout_marginStart="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless" />
+                android:tint="@color/white" />
 
-            <TextView
-                android:id="@+id/titleTV"
-                tools:visibility="visible"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerHorizontal="true"
-                android:layout_centerVertical="true"
-                style="@style/Text.ScreenTitle"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
-                android:text="@string/create_new_art" />
+                android:gravity="center"
+                android:orientation="vertical">
 
+                <TextView
+                    android:id="@+id/editorEyebrowTV"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito_bold"
+                    android:text="@string/create_editor_eyebrow"
+                    android:textAllCaps="true"
+                    android:textColor="#FFFFD36E"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/titleTV"
+                    style="@style/Text.ScreenTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/create_new_art"
+                    android:textColor="@color/white"
+                    tools:visibility="visible" />
+            </LinearLayout>
         </RelativeLayout>
 
-        <FrameLayout android:id="@+id/mapArtsContainer"
-            android:background="@color/dark_d5"
+        <TextView
+            android:id="@+id/subtitleTV"
             android:layout_width="match_parent"
-            android:layout_marginHorizontal="16dp"
-            tools:visibility="visible"
-            android:layout_height="200dp" >
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="@font/nunito_medium"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/create_editor_loading_subtitle"
+            android:textColor="#FFB7C8D9"
+            android:textSize="15sp" />
+
+        <FrameLayout
+            android:id="@+id/mapArtsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="420dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/background_editor_canvas_surface"
+            android:clipToOutline="true"
+            tools:visibility="visible">
 
             <ProgressBar
                 android:id="@+id/loadingIndicatorPB"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:theme="@style/Theme.GenerateMapArts.ProgressBarTheme"
-                android:layout_gravity="center"/>
+                android:layout_gravity="center"
+                android:theme="@style/Theme.GenerateMapArts.ProgressBarTheme" />
 
         </FrameLayout>
 
         <Space
             android:id="@+id/stateErrorS"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="0.5"
+            android:layout_height="24dp"
             android:visibility="gone"
-            tools:visibility="visible"
-            />
+            tools:visibility="visible" />
 
         <ImageView
             android:id="@+id/errorImageIV"
-            android:layout_width="200dp"
-            android:layout_height="200dp"
-            android:layout_marginTop="56dp"
+            android:layout_width="180dp"
+            android:layout_height="180dp"
             android:layout_gravity="center"
-            android:src="@drawable/ic_error_general"/>
+            android:layout_marginTop="32dp"
+            android:src="@drawable/ic_error_general"
+            android:tint="@color/white" />
 
         <TextView
             android:id="@+id/errorTextTV"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:textAlignment="center"
-            android:layout_marginTop="16dp"
-            android:layout_marginHorizontal="16dp"
             style="@style/Text.MiddleScreenInfoText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:textColor="#FFEAF2FF"
             tools:text="It seems like something wrong happened. Please try again" />
 
-        <manoellribeiro.dev.martp.core.components.MartpTextInput
-            android:id="@+id/titleMTI"
+        <LinearLayout
+            android:id="@+id/editorFormContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:imeOptions="actionNext"
-            android:layout_marginTop="12dp"
-            tools:visibility="gone"
-            app:cornerRadius="12dp"
-            app:label="@string/choose_a_title_for_you_map_art"
-            app:placeholder="@string/enter_title" />
+            android:layout_marginTop="18dp"
+            android:background="@drawable/background_editor_panel_surface"
+            android:orientation="vertical"
+            android:padding="18dp"
+            tools:visibility="gone">
 
-        <manoellribeiro.dev.martp.core.components.MartpTextInput
-            android:id="@+id/descriptionMTI"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:imeOptions="actionDone"
-            android:layout_marginTop="12dp"
-            app:cornerRadius="12dp"
-            app:label="@string/add_a_description_for_you_map_art"
-            tools:visibility="gone"
-            app:placeholder="@string/enter_description" />
+            <TextView
+                android:id="@+id/formTitleTV"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/nunito_bold"
+                android:text="@string/create_editor_form_title"
+                android:textColor="@color/white"
+                android:textSize="18sp" />
 
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            />
+            <TextView
+                android:id="@+id/formSubtitleTV"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/nunito_regular"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/create_editor_form_subtitle"
+                android:textColor="#FFB7C8D9"
+                android:textSize="14sp" />
 
-        <manoellribeiro.dev.martp.core.components.MartpButton
-            android:id="@+id/actionMB"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="@string/save_art"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginVertical="8dp"
-            app:cornerRadius="50dp"
-            app:isEnabled="false"
-            android:clickable="false"
-            style="@style/MartpButton.Primary"/>
+            <manoellribeiro.dev.martp.core.components.MartpTextInput
+                android:id="@+id/titleMTI"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:imeOptions="actionNext"
+                app:cornerRadius="18dp"
+                app:inputBackgroundColor="#FF102131"
+                app:inputTextColor="@color/white"
+                app:label="@string/choose_a_title_for_you_map_art"
+                app:labelColor="@color/white"
+                app:placeholder="@string/enter_title"
+                app:placeholderColor="#FF6F8598"
+                app:strokeColor="#33FFFFFF" />
+
+            <manoellribeiro.dev.martp.core.components.MartpTextInput
+                android:id="@+id/descriptionMTI"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:imeOptions="actionDone"
+                app:cornerRadius="18dp"
+                app:inputBackgroundColor="#FF102131"
+                app:inputTextColor="@color/white"
+                app:label="@string/add_a_description_for_you_map_art"
+                app:labelColor="@color/white"
+                app:placeholder="@string/enter_description"
+                app:placeholderColor="#FF6F8598"
+                app:strokeColor="#33FFFFFF" />
+
+            <manoellribeiro.dev.martp.core.components.MartpButton
+                android:id="@+id/actionMB"
+                style="@style/MartpButton.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:clickable="false"
+                app:cornerRadius="50dp"
+                app:isEnabled="false"
+                app:title="@string/save_art" />
+        </LinearLayout>
 
     </LinearLayout>
 
 </ScrollView>
-

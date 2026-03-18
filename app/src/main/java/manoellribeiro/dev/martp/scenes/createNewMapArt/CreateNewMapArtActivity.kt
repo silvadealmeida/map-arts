@@ -113,12 +113,19 @@ class CreateNewMapArtActivity: AppCompatActivity() {
         backIB.setOnClickListener {
             finish()
         }
+        editorEyebrowTV.text = getString(R.string.create_editor_eyebrow)
+        subtitleTV.text = getString(R.string.create_editor_error_subtitle)
         stateErrorS.visible()
         errorImageIV.visible()
         errorTextTV.visible()
         errorTextTV.text = getString(failure.messageToBeDisplayedToUserId)
         mapArtsContainer.gone()
-        titleTV.gone()
+        editorFormContainer.visible()
+        formTitleTV.gone()
+        formSubtitleTV.gone()
+        titleMTI.gone()
+        descriptionMTI.gone()
+        titleTV.visible()
         actionMB.visible()
         actionMB.isEnabled = true
         actionMB.isClickable = true
@@ -139,9 +146,14 @@ class CreateNewMapArtActivity: AppCompatActivity() {
         backIB.setOnClickListener {
             finish()
         }
+        editorEyebrowTV.text = getString(R.string.create_editor_eyebrow_loading)
         titleTV.text = getString(R.string.we_are_generating_your_art)
+        subtitleTV.text = getString(R.string.create_editor_loading_subtitle)
+        formTitleTV.visible()
+        formSubtitleTV.visible()
         titleMTI.gone()
         descriptionMTI.gone()
+        editorFormContainer.gone()
         stateErrorS.gone()
         errorImageIV.gone()
         errorTextTV.gone()
@@ -155,8 +167,10 @@ class CreateNewMapArtActivity: AppCompatActivity() {
         backIB.setOnClickListener {
             finish()
         }
+        editorEyebrowTV.text = getString(R.string.create_editor_eyebrow_ready)
         mapArtsContainer.visible()
         titleTV.visible()
+        subtitleTV.text = getString(R.string.create_editor_ready_subtitle)
         sketch = when(type) {
             SketchArtType.DEFAULT -> DefaultMartpSketch(
                 horizontalTilesCount = 0,
@@ -187,15 +201,18 @@ class CreateNewMapArtActivity: AppCompatActivity() {
         }
         val processingFragment = PFragment(sketch)
         processingFragment.setView(mapArtsContainer, this@CreateNewMapArtActivity)
+        formTitleTV.visible()
+        formSubtitleTV.visible()
         titleMTI.visible()
         descriptionMTI.visible()
+        editorFormContainer.visible()
         stateErrorS.gone()
         errorImageIV.gone()
         errorTextTV.gone()
         val hints = viewModel.getRandomInputHintsIds()
         titleMTI.hint = getString(hints.titleInputId)
         descriptionMTI.hint = getString(hints.descriptionInputId)
-        titleTV.text = getString(R.string.this_is_your_new_art)
+        titleTV.text = getString(R.string.create_editor_title_ready)
         actionMB.visible()
         actionMB.isClickable = false
         titleMTI.setOnChangedTextListener {

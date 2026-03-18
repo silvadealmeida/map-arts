@@ -18,12 +18,14 @@
 
     <declare-styleable name="MartpTextInput">
         <attr name="label" format="string"/>
+        <attr name="labelColor" format="color"/>
         <attr name="placeholder" format="string"/>
         <attr name="placeholderColor" format="color"/>
         <attr name="hint" format="string"/>
         <attr name="hintColor" format="color"/>
         <attr name="icon" format="reference"/>
         <attr name="iconColor" format="reference"/>
+        <attr name="inputTextColor" format="color"/>
         <attr name="strokeColor"/>
         <attr name="inputBackgroundColor" format="color"/>
         <attr name="obfuscated" format="boolean"/>

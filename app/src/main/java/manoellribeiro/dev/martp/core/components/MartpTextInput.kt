@@ -76,6 +76,8 @@ class MartpTextInput(
     private var inputBackgroundColor: Int
     private var iconColor by Delegates.notNull<Int>()
     private var label: String
+    private var labelColor: Int
+    private var inputTextColor: Int
 
     private val errorMediumColor by lazy {
         ContextCompat.getColor(context, R.color.error_medium)
@@ -174,15 +176,25 @@ class MartpTextInput(
         )
 
         label = customAttributes.getString(R.styleable.MartpTextInput_label).orEmpty()
+        labelColor = customAttributes.getColor(
+            R.styleable.MartpTextInput_labelColor,
+            ContextCompat.getColor(context, R.color.dark_d1)
+        )
+        inputTextColor = customAttributes.getColor(
+            R.styleable.MartpTextInput_inputTextColor,
+            ContextCompat.getColor(context, R.color.dark_d1)
+        )
 
         customAttributes.recycle()
         initViews(
             label = label,
+            labelColor = labelColor,
             placeholder = placeholder,
             placeholderColor = placeholderColor,
             hint = hint,
             hintColor = hintColor,
             backgroundColor = inputBackgroundColor,
+            inputTextColor = inputTextColor,
             strokeColor = strokeColor,
             icon = icon,
             obfuscated = obfuscatedAttribute,
@@ -198,11 +210,13 @@ class MartpTextInput(
 
     private fun initViews(
         label: String?,
+        labelColor: Int,
         placeholder: String?,
         placeholderColor: Int,
         hint: String?,
         hintColor: Int,
         backgroundColor: Int,
+        inputTextColor: Int,
         strokeColor: Int,
         icon: Drawable?,
         obfuscated: Boolean,
@@ -220,6 +234,7 @@ class MartpTextInput(
                 space.visibility = View.GONE
             } else {
                 textView.text = label
+                textView.setTextColor(labelColor)
             }
 
             if (hint.isNullOrEmpty()) {
@@ -228,6 +243,7 @@ class MartpTextInput(
             }
             textInputLayout.hint = hint
             textInputLayout.hintTextColor = ColorStateList.valueOf(hintColor)
+            textInputEditText.setTextColor(inputTextColor)
             textInputEditText.setPadding(
                 textInputEditText.paddingLeft,
                 0,
