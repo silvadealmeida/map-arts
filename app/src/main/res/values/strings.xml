@@ -46,4 +46,18 @@
     <string name="choose_art_style_preview_label">Preview the next UI direction</string>
     <string name="choose_art_style_default_badge">Street structure</string>
     <string name="choose_art_style_pointillism_badge">Abstract dots</string>
+    <string name="creative_hub_overline">Map-driven generative art</string>
+    <string name="creative_hub_about_action">About</string>
+    <string name="creative_hub_preview_content_description">Map art preview</string>
+    <string name="creative_hub_title">Turn places into compositions before you even open the gallery.</string>
+    <string name="creative_hub_description">This new entrypoint shifts Martp toward a creation-first flow. Start with location, choose a style, and let the native rendering pipeline generate the piece.</string>
+    <string name="creative_hub_chip_location">Location input</string>
+    <string name="creative_hub_chip_processing">Processing sketches</string>
+    <string name="creative_hub_chip_compose">Compose UI</string>
+    <string name="creative_hub_actions_title">Start from the editor</string>
+    <string name="creative_hub_actions_description">The fastest path now goes directly into style selection. The gallery remains available when you want to revisit exported work.</string>
+    <string name="creative_hub_primary_action">Start creating</string>
+    <string name="creative_hub_secondary_action">Open gallery</string>
+    <string name="creative_hub_footer_title">What changed</string>
+    <string name="creative_hub_footer_description">Home is now centered on making art, not browsing storage. This keeps the current Kotlin project intact while moving the product toward a more modern native experience.</string>
 </resources>
