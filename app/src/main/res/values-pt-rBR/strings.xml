@@ -4,6 +4,7 @@
     <string name="create_new_art">Criar nova arte</string>
     <string name="error_executing_operation_in_the_local_database">Erro ao executar operação no banco de dados local</string>
     <string name="gallery_empty_state_state_message">Parece que você ainda não tem nenhuma arte 😔\nClique no botão abaixo e comece a sua galeria!</string>
+    <string name="gallery_empty_state_filter_message">Nenhuma arte combinou com o filtro “%1$s” ainda. Tente outra curadoria.</string>
     <string name="try_again">Tente novamente</string>
     <string name="allow_location_access">Permitir acesso à localização</string>
     <string name="location_usage_details">Sua localização é usada para nos ajudar a gerar sua arte. Nunca armazenamos ou compartilhamos sua localização com ninguém. O Martp é um projeto de código aberto; se precisar de mais informações sobre ele, confira nosso projeto no GitHub.</string>
@@ -36,6 +37,15 @@
     <string name="pointillism_description">O pontilhismo é uma técnica de pintura em que pequenos pontos distintos de cor pura são aplicados em padrões para formar uma imagem. É mais abstrato, mas ainda preserva um pouco da forma das ruas.</string>
     <string name="choose_art_style_description">Os estilos vão definir se a sua arte vai se aproximar mais de um mapa normal ou ser algo mais abstrato. Você pode escolher utilizar alguma corrente artística como o pontilhismo ou até mesmo escolher estilos para destacar lugares cortados por rios.</string>
     <string name="location_not_enabled_error">Para criar uma arte de mapa você precisa habilitar a localização nas configurações.</string>
+    <string name="gallery_filter_all">Todas</string>
+    <string name="gallery_filter_recent">Recentes</string>
+    <string name="gallery_filter_vibrant">Vibrantes</string>
+    <string name="gallery_filter_monochrome">Monocromáticas</string>
+    <string name="gallery_filter_dark">Escuras</string>
+    <string name="gallery_filter_light">Claras</string>
+    <string name="gallery_filter_abstract">Abstratas</string>
+    <string name="gallery_filter_urban">Urbanas</string>
+    <string name="gallery_filter_nature">Natureza</string>
     <string name="choose_art_style_hero_eyebrow">Editor nativo de arte</string>
     <string name="choose_art_style_hero_title">Escolha a linguagem visual deste lugar.</string>
     <string name="choose_art_style_hero_description">O Martp continua em Kotlin e começa a evoluir sua camada visual aqui: mais atmosfera, contraste melhor e um caminho mais claro da localização até a arte.</string>

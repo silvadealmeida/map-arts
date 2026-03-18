@@ -12,10 +12,18 @@ import manoellribeiro.dev.martp.databinding.ItemGalleryArtBinding
 import java.util.Calendar
 
 class MapArtsRecyclerViewAdapter(
-    private val mapArts: List<MapArtEntity>,
+    mapArts: List<MapArtEntity>,
     private val onClickListener: (mapArt: MapArtEntity) -> Unit, // maybe we will have one screen with all the details of the art
     private val onShareButtonClickListener: (imagePathLocation: String) -> Unit
 ): RecyclerView.Adapter<MapArtsRecyclerViewAdapter.MapArtViewHolder>() {
+
+    private val mapArts = mapArts.toMutableList()
+
+    fun updateMapArts(newMapArts: List<MapArtEntity>) {
+        mapArts.clear()
+        mapArts.addAll(newMapArts)
+        notifyDataSetChanged()
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MapArtViewHolder {
         return MapArtViewHolder(

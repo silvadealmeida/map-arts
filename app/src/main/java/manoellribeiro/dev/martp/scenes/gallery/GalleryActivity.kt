@@ -12,6 +12,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.google.android.material.chip.Chip
 import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
 import manoellribeiro.dev.martp.R
@@ -21,7 +22,6 @@ import manoellribeiro.dev.martp.core.extensions.visible
 import manoellribeiro.dev.martp.core.models.failures.Failure
 import manoellribeiro.dev.martp.databinding.ActivityGalleryBinding
 import manoellribeiro.dev.martp.scenes.chooseArtStyle.ChooseArtStyleActivity
-import manoellribeiro.dev.martp.scenes.createNewMapArt.CreateNewMapArtActivity
 import manoellribeiro.dev.martp.scenes.locationAcessDetails.LocationAccessDetailsActivity
 import manoellribeiro.dev.martp.scenes.martpProjectInfo.MartpProjectInfoActivity
 import java.io.File
@@ -32,6 +32,9 @@ class GalleryActivity : AppCompatActivity() {
     private lateinit var requireLocationPermissionLauncher: ActivityResultLauncher<String>
     private val viewModel: GalleryViewModel by viewModels()
     private lateinit var binding: ActivityGalleryBinding
+    private var adapter: MapArtsRecyclerViewAdapter? = null
+    private var artProfiles: List<GalleryArtProfile> = emptyList()
+    private var selectedFilter: GalleryFilter = GalleryFilter.ALL
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -39,6 +42,7 @@ class GalleryActivity : AppCompatActivity() {
         binding = ActivityGalleryBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setupRequireLocationPermissionLauncher()
+        setupRecyclerView()
         setupObservables()
     }
 
@@ -73,19 +77,17 @@ class GalleryActivity : AppCompatActivity() {
     }
 
     private fun setupNotEmptyListState(mapArts: List<MapArtEntity>) = with(binding) {
+        artProfiles = GalleryArtClassifier.buildProfiles(mapArts)
         infoIB.visible()
         infoIB.setOnClickListener { openMartpProjectInfoActivity() }
         emptyListTV.gone()
         errorTV.gone()
         emptyGalleryImageIV.gone()
         loadingIndicatorPB.gone()
+        filtersHSV.visible()
         mapArtsRV.visible()
-        mapArtsRV.layoutManager = LinearLayoutManager(this@GalleryActivity)
-        mapArtsRV.adapter = MapArtsRecyclerViewAdapter(
-            mapArts = mapArts,
-            onClickListener = { mapArt ->  },
-            onShareButtonClickListener = { imagePath -> shareArtImage(imagePath)}
-        )
+        renderFilters()
+        applySelectedFilter()
         newArtMB.visible()
         newArtMB.title = getString(R.string.create_new_art)
         newArtMB.setOnClickListener {
@@ -96,6 +98,7 @@ class GalleryActivity : AppCompatActivity() {
     private fun setupLoadingState() = with(binding) {
         infoIB.gone()
         mapArtsRV.gone()
+        filtersHSV.gone()
         emptyListTV.gone()
         errorTV.gone()
         emptyGalleryImageIV.gone()
@@ -107,6 +110,7 @@ class GalleryActivity : AppCompatActivity() {
         infoIB.visible()
         infoIB.setOnClickListener { openMartpProjectInfoActivity() }
         mapArtsRV.gone()
+        filtersHSV.gone()
         emptyListTV.gone()
         errorTV.visible()
         emptyGalleryImageIV.gone()
@@ -120,9 +124,11 @@ class GalleryActivity : AppCompatActivity() {
     }
 
     private fun setupEmptyListState() = with(binding) {
+        artProfiles = emptyList()
         infoIB.visible()
         infoIB.setOnClickListener { openMartpProjectInfoActivity() }
         mapArtsRV.gone()
+        filtersHSV.gone()
         emptyListTV.visible()
         emptyGalleryImageIV.visible()
         errorTV.gone()
@@ -137,6 +143,61 @@ class GalleryActivity : AppCompatActivity() {
     private fun openMartpProjectInfoActivity() {
         val intent = Intent(this, MartpProjectInfoActivity::class.java)
         startActivity(intent)
+    }
+
+    private fun setupRecyclerView() = with(binding) {
+        adapter = MapArtsRecyclerViewAdapter(
+            mapArts = emptyList(),
+            onClickListener = { mapArt -> },
+            onShareButtonClickListener = { imagePath -> shareArtImage(imagePath) }
+        )
+        mapArtsRV.layoutManager = LinearLayoutManager(this@GalleryActivity)
+        mapArtsRV.adapter = adapter
+    }
+
+    private fun renderFilters() = with(binding) {
+        filtersCG.removeAllViews()
+        GalleryFilter.entries.forEach { filter ->
+            filtersCG.addView(
+                Chip(this@GalleryActivity).apply {
+                    id = filter.ordinal + 1
+                    text = getString(filter.labelResId)
+                    isCheckable = true
+                    isCheckedIconVisible = false
+                    chipCornerRadius = resources.getDimension(R.dimen.border_radius_pill)
+                    chipStrokeWidth = resources.getDimension(R.dimen.border_width_hairline)
+                    chipStrokeColor = ContextCompat.getColorStateList(this@GalleryActivity, R.color.light_l2)
+                    setTextColor(ContextCompat.getColor(this@GalleryActivity, R.color.dark_d1))
+                    setChipBackgroundColorResource(R.color.light_l5)
+                    if (filter == selectedFilter) {
+                        isChecked = true
+                    }
+                    setOnClickListener {
+                        selectedFilter = filter
+                        applySelectedFilter()
+                    }
+                }
+            )
+        }
+    }
+
+    private fun applySelectedFilter() {
+        val filteredArts = GalleryArtClassifier.applyFilter(artProfiles, selectedFilter)
+        adapter?.updateMapArts(filteredArts)
+        binding.emptyListTV.text = if (filteredArts.isEmpty() && selectedFilter != GalleryFilter.ALL) {
+            getString(R.string.gallery_empty_state_filter_message, getString(selectedFilter.labelResId))
+        } else {
+            getString(R.string.gallery_empty_state_state_message)
+        }
+        if (filteredArts.isEmpty()) {
+            binding.emptyListTV.visible()
+            binding.emptyGalleryImageIV.visible()
+            binding.mapArtsRV.gone()
+        } else {
+            binding.emptyListTV.gone()
+            binding.emptyGalleryImageIV.gone()
+            binding.mapArtsRV.visible()
+        }
     }
 
     private fun setupRequireLocationPermissionLauncher() {

@@ -4,6 +4,7 @@
     <string name="create_new_art">Create new art</string>
     <string name="error_executing_operation_in_the_local_database">Error executing operation in the local database</string>
     <string name="gallery_empty_state_state_message">It seems like you don’t have any art yet 😔\nClick the button below and start your gallery!</string>
+    <string name="gallery_empty_state_filter_message">No artworks matched the “%1$s” filter yet. Try another lens.</string>
     <string name="try_again">Try again</string>
     <string name="allow_location_access">Allow location access</string>
     <string name="we_need_your_location_to_create_art_with_you">We need to access your location\n to create art with you</string>
@@ -36,6 +37,15 @@
     <string name="pointillism_description">Pointillism is a painting technique where small, distinct dots of pure color are applied in patterns to form an image. It is more abstract but still preserves a little of the shape of the streets.</string>
     <string name="choose_art_style_description">Styles will define whether your art will look closer to a regular map or something more abstract. You can choose to use an artistic movement such as pointillism or even select styles to highlight places crossed by rivers.</string>
     <string name="location_not_enabled_error">To create a map art, you need to enable location in the settings.</string>
+    <string name="gallery_filter_all">All</string>
+    <string name="gallery_filter_recent">Recent</string>
+    <string name="gallery_filter_vibrant">Vibrant</string>
+    <string name="gallery_filter_monochrome">Monochrome</string>
+    <string name="gallery_filter_dark">Dark</string>
+    <string name="gallery_filter_light">Light</string>
+    <string name="gallery_filter_abstract">Abstract</string>
+    <string name="gallery_filter_urban">Urban</string>
+    <string name="gallery_filter_nature">Nature</string>
     <string name="choose_art_style_hero_eyebrow">Native art editor</string>
     <string name="choose_art_style_hero_title">Choose the visual language for this place.</string>
     <string name="choose_art_style_hero_description">Martp stays in Kotlin and starts evolving its visual layer here: richer atmosphere, stronger contrast, and a cleaner path from location to art.</string>

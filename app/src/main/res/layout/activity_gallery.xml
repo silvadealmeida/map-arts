@@ -73,6 +73,31 @@
             android:visibility="gone"
             android:textColor="@color/dark_d1"/>
 
+        <HorizontalScrollView
+            android:id="@+id/filtersHSV"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingBottom="4dp"
+            android:scrollbars="none"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/galleryTV"
+            tools:visibility="visible">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filtersCG"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp"
+                app:singleSelection="true" />
+
+        </HorizontalScrollView>
+
         <ProgressBar
             android:id="@+id/loadingIndicatorPB"
             android:layout_width="wrap_content"
@@ -90,7 +115,7 @@
             android:layout_height="wrap_content"
             android:overScrollMode="never"
             android:layout_marginTop="16dp"
-            app:layout_constraintTop_toBottomOf="@id/galleryTV"
+            app:layout_constraintTop_toBottomOf="@id/filtersHSV"
             app:layout_constraintStart_toStartOf="parent"
             android:visibility="gone"
             tools:visibility="gone"
