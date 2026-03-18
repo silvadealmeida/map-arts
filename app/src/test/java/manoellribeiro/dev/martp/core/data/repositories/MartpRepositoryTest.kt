@@ -5,7 +5,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import manoellribeiro.dev.martp.core.data.local.daos.MapArtsDao
-import manoellribeiro.dev.martp.core.data.network.mapbox.MapboxApiService
+import manoellribeiro.dev.martp.core.data.network.maplibre.MaplibreApiService
 import manoellribeiro.dev.martp.core.models.failures.Failure
 import manoellribeiro.dev.martp.core.services.ConnectivityService
 import manoellribeiro.dev.martp.infra.InstantTaskExecutorRuleForJUnit5
@@ -17,17 +17,17 @@ import org.junit.jupiter.api.extension.ExtendWith
 class MartpRepositoryTest {
 
     private lateinit var repository: MartpRepository
-    private lateinit var mapboxApiService: MapboxApiService
+    private lateinit var maplibreApiService: MaplibreApiService
     private lateinit var mapArtsDao: MapArtsDao
     private lateinit var connectivityService: ConnectivityService
 
     @BeforeEach
     fun setup() {
-        mapboxApiService = mockk(relaxed = true)
+        maplibreApiService = mockk(relaxed = true)
         mapArtsDao = mockk(relaxed = true)
         connectivityService = mockk(relaxed = true)
         repository = MartpRepository(
-            mapboxApiService, connectivityService, mapArtsDao
+            maplibreApiService, connectivityService, mapArtsDao
         )
     }
 

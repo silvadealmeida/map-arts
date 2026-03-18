@@ -11,7 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
 import dagger.hilt.android.qualifiers.ActivityContext
 import manoellribeiro.dev.martp.core.data.local.daos.MapArtsDao
-import manoellribeiro.dev.martp.core.data.network.mapbox.MapboxApiService
+import manoellribeiro.dev.martp.core.data.network.maplibre.MaplibreApiService
 import manoellribeiro.dev.martp.core.data.repositories.MartpRepository
 import manoellribeiro.dev.martp.core.services.ConnectivityService
 import manoellribeiro.dev.martp.core.services.LocationService
@@ -23,13 +23,13 @@ object ViewModelModule {
     @Provides
     fun bindsMartpRepository(
         mapArtsDao: MapArtsDao,
-        mapboxApiService: MapboxApiService,
+        maplibreApiService: MaplibreApiService,
         connectivityService: ConnectivityService
     ): MartpRepository {
         return MartpRepository(
             mapArtDao = mapArtsDao,
             connectivityService = connectivityService,
-            mapboxApiService = mapboxApiService
+            maplibreApiService = maplibreApiService
         )
     }
 

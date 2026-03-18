@@ -5,7 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import manoellribeiro.dev.martp.core.data.network.mapbox.MapboxApiService
+import manoellribeiro.dev.martp.core.data.network.maplibre.MaplibreApiService
 import manoellribeiro.dev.martp.core.services.ConnectivityService
 
 @Module
@@ -13,8 +13,8 @@ import manoellribeiro.dev.martp.core.services.ConnectivityService
 object NetworkModule {
 
     @Provides
-    fun providesMapboxApiService(): MapboxApiService {
-        return MapboxApiService()
+    fun providesMaplibreApiService(): MaplibreApiService {
+        return MaplibreApiService()
     }
 
     @Provides

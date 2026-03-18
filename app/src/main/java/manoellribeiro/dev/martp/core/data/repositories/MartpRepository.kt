@@ -3,8 +3,8 @@ package manoellribeiro.dev.martp.core.data.repositories
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.LiveData
-import manoellribeiro.dev.martp.core.data.network.mapbox.MapboxApiService
-import manoellribeiro.dev.martp.core.data.network.mapbox.models.MapboxMapStyle
+import manoellribeiro.dev.martp.core.data.network.maplibre.MaplibreApiService
+import manoellribeiro.dev.martp.core.data.network.maplibre.models.MaplibreMapStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +21,7 @@ import java.io.FileOutputStream
 import javax.inject.Inject
 
 class MartpRepository @Inject constructor(
-    private val mapboxApiService: MapboxApiService,
+    private val maplibreApiService: MaplibreApiService,
     private val connectivityService: ConnectivityService,
     private val mapArtDao: MapArtsDao
 ) {
@@ -46,8 +46,8 @@ class MartpRepository @Inject constructor(
     ): Deferred<String> = ioScope.async {
         if(connectivityService.isInternetConnected()) {
             try {
-                val response: ResponseBody = mapboxApiService.getStaticMapImageAsync(
-                    styleId = MapboxMapStyle.DarkV11.id,
+                val response: ResponseBody = maplibreApiService.getStaticMapImageAsync(
+                    styleId = MaplibreMapStyle.DarkV2.id,
                     latitude = latitude,
                     longitude = longitude,
                     mapWidth = mapWidth,

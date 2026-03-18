@@ -16,7 +16,7 @@ Martp is an interactive art generator that uses geolocation as a user interactio
 ### Features
 
 * Uses the Processing android library to manipulate pixels of a static map image and creates a beautiful map art.
-* Fetch static map images from Mapbox API.
+* Fetch static map images from MapTiler Static Maps API.
 * Use Android location services to get user location in real time.
 * Share your arts through any social media as Whatsapp or Instagram.
 
@@ -25,7 +25,7 @@ Martp is an interactive art generator that uses geolocation as a user interactio
 * Android
 * Kotlin
 * Processing
-* Mapbox
+* MapTiler
   
 ## Getting Started
 
@@ -39,14 +39,14 @@ You need to setup Android/Java environment on your machine, for that you should 
 
 _Below is an example of how you can instruct your audience on installing and setting up your app. This template doesn't rely on any external dependencies or services._
 
-1. Get a free API Key at [Mapbox](https://www.mapbox.com/)
+1. Get a free API Key at [MapTiler](https://www.maptiler.com/)
 2. Clone the repo
    ```sh
    git clone git@github.com:manoellribeiro/map-arts.git
    ```
-3. Put your Mapbox API Key in `local.properties`
-   ```js
-   MAPBOX_API_KEY=yourApiKeyHere
+3. Put your MapTiler API Key in `local.properties`
+   ```properties
+   MAPTILER_API_KEY=yourApiKeyHere
    ```
 
 ## Contributing
