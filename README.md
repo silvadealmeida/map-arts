@@ -55,6 +55,16 @@ _Below is an example of how you can instruct your audience on installing and set
    MAPBOX_API_KEY=yourApiKeyHere
    ```
 
+### Build In This Workspace
+
+If you are using this repository in the current prepared workspace, load the local Android environment and run:
+
+```sh
+source scripts/android-env.sh
+export GRADLE_USER_HOME=/root/estudos/manoel/map-arts/.gradle-home
+bash ./gradlew :app:compileDebugKotlin
+```
+
 ## Contributing
 
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
