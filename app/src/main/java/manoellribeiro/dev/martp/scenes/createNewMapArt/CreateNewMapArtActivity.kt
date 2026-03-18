@@ -1,5 +1,10 @@
 package manoellribeiro.dev.martp.scenes.createNewMapArt
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,22 +35,27 @@ import manoellribeiro.dev.martp.R
 import manoellribeiro.dev.martp.core.components.compose.theme.*
 import manoellribeiro.dev.martp.core.extensions.getEnumExtra
 import manoellribeiro.dev.martp.core.extensions.orNull
-import manoellribeiro.dev.martp.core.extensions.toBitmap
 import manoellribeiro.dev.martp.core.models.failures.SketchArtType
 import manoellribeiro.dev.martp.core.sketches.*
 import processing.android.PFragment
 
 @AndroidEntryPoint
-class CreateNewMapArtActivity : ComponentActivity() {
+class CreateNewMapArtActivity : ComponentActivity(), SensorEventListener {
 
     private val viewModel: CreateNewMapArtViewModel by viewModels()
     private var sketch: MartpSketch? = null
     private lateinit var type: SketchArtType
+    
+    private lateinit var sensorManager: SensorManager
+    private var accelerometer: Sensor? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         type = intent.getEnumExtra<SketchArtType>().orNull { SketchArtType.DEFAULT }
+        
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
         setContent {
             val state by viewModel.state.observeAsState()
@@ -192,13 +202,28 @@ class CreateNewMapArtActivity : ComponentActivity() {
                     }
                 }
             }
-            
-            // Effect to trigger map art generation once
-            LaunchedEffect(Unit) {
-                // We need the container size, but in Compose we can trigger this and handle the sketch creation via AndroidView
-            }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        accelerometer?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        sensorManager.unregisterListener(this)
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (event?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
+            sketch?.updateSensors(event.values[0], event.values[1], event.values[2])
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     @Composable
     private fun Header(onBackClick: () -> Unit) {
@@ -226,7 +251,6 @@ class CreateNewMapArtActivity : ComponentActivity() {
         type: SketchArtType,
         onSketchCreated: (MartpSketch) -> Unit
     ) {
-        val context = LocalContext.current
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { viewContext ->
@@ -250,9 +274,6 @@ class CreateNewMapArtActivity : ComponentActivity() {
     }
 
     private fun saveArt(title: String, description: String) {
-        val view = window.decorView.findViewById<android.view.View>(android.R.id.content)
-        // Note: In a real scenario, we'd need to capture the specific FrameLayout from AndroidView
-        // For now, continuing the save logic
         viewModel.saveArtToLocalDatabase(
             title = title,
             description = description,

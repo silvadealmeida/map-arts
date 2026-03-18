@@ -10,39 +10,53 @@ class CyberpunkMartpSketch(
     private val drawingFinishedCallback: () -> Unit
 ) : MartpSketch(0, 0, 0, canvasWidth, canvasHeight, imagePath, drawingFinishedCallback) {
 
-    override fun draw() {
-        val mapImage = loadImage(imagePath)
-        mapImage.loadPixels()
-        
-        val neonColors = intArrayOf(
-            color(0, 255, 255),   // Cyan
-            color(255, 0, 255),   // Magenta
-            color(255, 255, 0),   // Yellow
-            color(57, 255, 20)    // Neon Green
-        )
+    private var mapImage: PImage? = null
+    private val neonColors = intArrayOf(
+        0xFF00FFFF.toInt(), // Cyan
+        0xFFFF00FF.toInt(), // Magenta
+        0xFFFFFF00.toInt(), // Yellow
+        0xFF39FF14.toInt()  // Neon Green
+    )
 
-        for (i in 0 until mapImage.pixels.size) {
-            if (isStreetPixel(mapImage.pixels[i])) {
-                mapImage.pixels[i] = neonColors[(Math.random() * neonColors.size).toInt()]
+    override fun setup() {
+        super.setup()
+        mapImage = loadImage(imagePath)
+        mapImage?.loadPixels()
+        
+        for (i in 0 until (mapImage?.pixels?.size ?: 0)) {
+            if (isStreetPixel(mapImage?.pixels?.get(i) ?: 0)) {
+                mapImage?.pixels?.set(i, neonColors[(Math.random() * neonColors.size).toInt()])
             } else {
-                mapImage.pixels[i] = color(10, 10, 25) // Deep Dark Blue
+                mapImage?.pixels?.set(i, color(10, 10, 25)) 
             }
         }
-        mapImage.updatePixels()
-        
-        drawArtFrame()
-        image(mapImage, frameThickness + framePadding, frameThickness + framePadding)
-        
-        // Add some glowing lines/glitch effect
-        strokeWeight(2f)
-        for (i in 0..10) {
-            stroke(neonColors[(Math.random() * neonColors.size).toInt()], 100f)
-            val y = (Math.random() * height).toFloat()
-            line(0f, y, width.toFloat(), y)
-        }
+        mapImage?.updatePixels()
+        loop() // Enable continuous drawing for sensor interaction
+    }
 
-        noLoop()
-        drawingFinishedCallback.invoke()
+    override fun draw() {
+        background(10, 10, 25)
+        drawArtFrame()
+        
+        mapImage?.let {
+            image(it, frameThickness + framePadding, frameThickness + framePadding)
+        }
+        
+        // Glitch/Glow effect reactive to tilt
+        strokeWeight(2f)
+        val glitchIntensity = map(abs(tiltX) + abs(tiltY), 0f, 20f, 2f, 20f)
+        
+        for (i in 0..glitchIntensity.toInt()) {
+            stroke(neonColors[(Math.random() * neonColors.size).toInt()], 150f)
+            // Lines move according to tiltX and tiltY
+            val xOffset = tiltX * 5f
+            val yOffset = tiltY * 5f
+            val y = (Math.random() * height).toFloat()
+            line(xOffset, y, width.toFloat() + xOffset, y + yOffset)
+        }
+        
+        // Static frame after some time or on request? 
+        // For now, keep it interactive in preview
     }
 
     override val type: SketchArtType

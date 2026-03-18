@@ -13,6 +13,11 @@ abstract class MartpSketch(
     private val drawingFinishedCallback: () -> Unit
 ): PApplet() {
 
+    // Sensor data to be used by subclasses
+    var tiltX: Float = 0f
+    var tiltY: Float = 0f
+    var tiltZ: Float = 0f
+
     companion object {
         const val frameThickness = 30.0F
         const val framePadding = 30.0F
@@ -26,6 +31,16 @@ abstract class MartpSketch(
 
     override fun setup() {
         super.setup()
+    }
+
+    /**
+     * Updates the sensor data from the activity
+     */
+    fun updateSensors(x: Float, y: Float, z: Float) {
+        tiltX = x
+        tiltY = y
+        tiltZ = z
+        // We might want to redraw if the sketch is in loop mode
     }
 
     protected fun isStreetPixel(

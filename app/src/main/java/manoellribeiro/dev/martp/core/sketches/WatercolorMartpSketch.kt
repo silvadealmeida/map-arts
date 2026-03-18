@@ -10,34 +10,50 @@ class WatercolorMartpSketch(
     private val drawingFinishedCallback: () -> Unit
 ) : MartpSketch(0, 0, 0, canvasWidth, canvasHeight, imagePath, drawingFinishedCallback) {
 
-    override fun draw() {
-        val mapImage = loadImage(imagePath)
-        mapImage.loadPixels()
-        
-        val watercolorPalette = intArrayOf(
-            color(135, 206, 235, 100), // Sky Blue
-            color(255, 182, 193, 100), // Light Pink
-            color(152, 251, 152, 100), // Pale Green
-            color(221, 160, 221, 100)  // Plum
-        )
+    private var mapImage: PImage? = null
+    private val watercolorPalette = intArrayOf(
+        0x6487CEEB.toInt(), // Sky Blue (with alpha)
+        0x64FFB6C1.toInt(), // Light Pink
+        0x6498FB98.toInt(), // Pale Green
+        0x64DDA0DD.toInt()  // Plum
+    )
 
+    override fun setup() {
+        super.setup()
+        mapImage = loadImage(imagePath)
         background(255) // White paper background
         drawArtFrame()
+        loop()
+    }
+
+    override fun draw() {
+        // We don't clear the background every frame to create an "accumulation" effect like paint
         
-        // Simulating watercolor bleeding
-        noStroke()
-        for (i in 0 until mapImage.pixels.size) {
-            if (isStreetPixel(mapImage.pixels[i])) {
-                val x = (i % mapImage.width).toFloat() + frameThickness + framePadding
-                val y = (i / mapImage.width).toFloat() + frameThickness + framePadding
-                
-                fill(watercolorPalette[(Math.random() * watercolorPalette.size).toInt()])
-                ellipse(x, y, (Math.random() * 8 + 4).toFloat(), (Math.random() * 8 + 4).toFloat())
+        mapImage?.let { img ->
+            img.loadPixels()
+            
+            // Draw a few "drops" every frame
+            for (i in 0..50) {
+                val pixelIndex = (Math.random() * img.pixels.size).toInt()
+                if (isStreetPixel(img.pixels[pixelIndex])) {
+                    val baseX = (pixelIndex % img.width).toFloat() + frameThickness + framePadding
+                    val baseY = (pixelIndex / img.width).toFloat() + frameThickness + framePadding
+                    
+                    // Tilt influences where the "water" flows
+                    val flowX = tiltX * 2f
+                    val flowY = tiltY * 2f
+                    
+                    noStroke()
+                    fill(watercolorPalette[(Math.random() * watercolorPalette.size).toInt()])
+                    
+                    pushMatrix()
+                    translate(baseX + flowX, baseY + flowY)
+                    val size = (Math.random() * 12 + 4).toFloat()
+                    ellipse(0f, 0f, size, size)
+                    popMatrix()
+                }
             }
         }
-
-        noLoop()
-        drawingFinishedCallback.invoke()
     }
 
     override val type: SketchArtType
