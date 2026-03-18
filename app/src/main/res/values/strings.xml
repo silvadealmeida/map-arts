@@ -34,6 +34,14 @@
     <string name="martp_default_description">The first art style ever created; it existed even before the app. It keeps the map’s shape and only applies colors. It’s great for seeing street patterns in different places.</string>
     <string name="pointillism">Pointillism</string>
     <string name="pointillism_description">Pointillism is a painting technique where small, distinct dots of pure color are applied in patterns to form an image. It is more abstract but still preserves a little of the shape of the streets.</string>
+    <string name="cyberpunk">Cyberpunk</string>
+    <string name="cyberpunk_description">High-contrast neon colors and dark backgrounds. Streets glow like electric circuits in a futuristic night city.</string>
+    <string name="watercolor">Watercolor</string>
+    <string name="watercolor_description">Soft edges and blended colors that mimic the fluid motion of paint on paper. A delicate and organic view of geography.</string>
+    <string name="abstract_geometry">Abstract Geometry</string>
+    <string name="abstract_geometry_description">Deconstructs the map into sharp polygons and geometric shapes, focusing on the mathematical beauty of urban planning.</string>
+    <string name="heatmap">Heatmap</string>
+    <string name="heatmap_description">Visualizes the density of the map structure using a warm-to-cool color gradient. Intense and vibrant.</string>
     <string name="choose_art_style_description">Styles will define whether your art will look closer to a regular map or something more abstract. You can choose to use an artistic movement such as pointillism or even select styles to highlight places crossed by rivers.</string>
     <string name="location_not_enabled_error">To create a map art, you need to enable location in the settings.</string>
 </resources>

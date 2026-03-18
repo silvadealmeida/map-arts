@@ -17,12 +17,9 @@ import manoellribeiro.dev.martp.core.extensions.toBitmap
 import manoellribeiro.dev.martp.core.extensions.visible
 import manoellribeiro.dev.martp.core.models.failures.Failure
 import manoellribeiro.dev.martp.core.models.failures.SketchArtType
-import manoellribeiro.dev.martp.core.sketches.DefaultMartpSketch
-import manoellribeiro.dev.martp.core.sketches.MartpSketch
-import manoellribeiro.dev.martp.core.sketches.PointillismMartpSketch
+import manoellribeiro.dev.martp.core.sketches.*
 import manoellribeiro.dev.martp.databinding.ActivityCreateNewMapArtBinding
 import processing.android.PFragment
-import kotlin.properties.Delegates
 
 @AndroidEntryPoint
 class CreateNewMapArtActivity: AppCompatActivity() {
@@ -182,6 +179,38 @@ class CreateNewMapArtActivity: AppCompatActivity() {
                     runOnUiThread {
                         titleMTI.showKeyboard()
                     }
+                }
+            )
+            SketchArtType.CYBERPUNK -> CyberpunkMartpSketch(
+                canvasWidth = mapArtsContainer.width.toFloat(),
+                canvasHeight = mapArtsContainer.height.toFloat(),
+                imagePath = imagePath,
+                drawingFinishedCallback = {
+                    runOnUiThread { titleMTI.showKeyboard() }
+                }
+            )
+            SketchArtType.WATERCOLOR -> WatercolorMartpSketch(
+                canvasWidth = mapArtsContainer.width.toFloat(),
+                canvasHeight = mapArtsContainer.height.toFloat(),
+                imagePath = imagePath,
+                drawingFinishedCallback = {
+                    runOnUiThread { titleMTI.showKeyboard() }
+                }
+            )
+            SketchArtType.ABSTRACT_GEOMETRY -> AbstractGeometryMartpSketch(
+                canvasWidth = mapArtsContainer.width.toFloat(),
+                canvasHeight = mapArtsContainer.height.toFloat(),
+                imagePath = imagePath,
+                drawingFinishedCallback = {
+                    runOnUiThread { titleMTI.showKeyboard() }
+                }
+            )
+            SketchArtType.HEATMAP -> HeatmapMartpSketch(
+                canvasWidth = mapArtsContainer.width.toFloat(),
+                canvasHeight = mapArtsContainer.height.toFloat(),
+                imagePath = imagePath,
+                drawingFinishedCallback = {
+                    runOnUiThread { titleMTI.showKeyboard() }
                 }
             )
         }
