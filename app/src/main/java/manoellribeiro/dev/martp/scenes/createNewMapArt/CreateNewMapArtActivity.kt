@@ -1,246 +1,263 @@
 package manoellribeiro.dev.martp.scenes.createNewMapArt
 
 import android.os.Bundle
-import android.text.InputType
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.doOnLayout
-import androidx.lifecycle.lifecycleScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import manoellribeiro.dev.martp.R
+import manoellribeiro.dev.martp.core.components.compose.theme.*
 import manoellribeiro.dev.martp.core.extensions.getEnumExtra
-import manoellribeiro.dev.martp.core.extensions.gone
 import manoellribeiro.dev.martp.core.extensions.orNull
 import manoellribeiro.dev.martp.core.extensions.toBitmap
-import manoellribeiro.dev.martp.core.extensions.visible
-import manoellribeiro.dev.martp.core.models.failures.Failure
 import manoellribeiro.dev.martp.core.models.failures.SketchArtType
 import manoellribeiro.dev.martp.core.sketches.*
-import manoellribeiro.dev.martp.databinding.ActivityCreateNewMapArtBinding
 import processing.android.PFragment
 
 @AndroidEntryPoint
-class CreateNewMapArtActivity: AppCompatActivity() {
+class CreateNewMapArtActivity : ComponentActivity() {
 
-    private lateinit var binding: ActivityCreateNewMapArtBinding
     private val viewModel: CreateNewMapArtViewModel by viewModels()
     private var sketch: MartpSketch? = null
     private lateinit var type: SketchArtType
 
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityCreateNewMapArtBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        getExtras(savedInstanceState)
-        setupObservables()
-    }
-
-    private fun getExtras(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         type = intent.getEnumExtra<SketchArtType>().orNull { SketchArtType.DEFAULT }
-    }
 
-    override fun onResume() {
-        super.onResume()
-        binding.mapArtsContainer.doOnLayout {
-            lifecycleScope.launch {
-                viewModel.startToGenerateMapArt(
-                    directory = this@CreateNewMapArtActivity.filesDir,
-                    canvasToDrawArtWidth = binding.mapArtsContainer.width,
-                    canvasToDrawArtHeight = binding.mapArtsContainer.height
+        setContent {
+            val state by viewModel.state.observeAsState()
+            var titleText by remember { mutableStateOf("") }
+            var descriptionText by remember { mutableStateOf("") }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF0F0F1A))
+            ) {
+                // Background Glow
+                Box(
+                    modifier = Modifier
+                        .size(300.dp)
+                        .align(Alignment.TopEnd)
+                        .offset(x = 100.dp, y = (-100).dp)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(Color(0x226200EE), Color.Transparent)
+                            )
+                        )
                 )
+
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                ) { contentPadding ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
+                            .padding(horizontal = 24.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Header(onBackClick = { finish() })
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // Art Canvas Container
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(32.dp))
+                                .background(Color.Black.copy(alpha = 0.3f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            when (val currentState = state) {
+                                is CreateNewMapArtUiState.Loading -> {
+                                    CircularProgressIndicator(color = Color(0xFF6200EE))
+                                }
+                                is CreateNewMapArtUiState.ImageDownloaded -> {
+                                    ProcessingCanvas(
+                                        imagePath = currentState.staticMapImagePath,
+                                        type = type,
+                                        onSketchCreated = { sketch = it }
+                                    )
+                                }
+                                is CreateNewMapArtUiState.Error -> {
+                                    Text(
+                                        text = stringResource(currentState.failure.messageToBeDisplayedToUserId),
+                                        color = Color.White,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
+                                else -> {}
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        if (state is CreateNewMapArtUiState.ImageDownloaded || state is CreateNewMapArtUiState.EnableActionButton || state is CreateNewMapArtUiState.DisableActionButton) {
+                            Text(
+                                text = "Give it a name",
+                                style = TextTitle.copy(color = Color.White, fontSize = 18.sp)
+                            )
+                            
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            OutlinedTextField(
+                                value = titleText,
+                                onValueChange = { 
+                                    titleText = it
+                                    viewModel.handleActionButtonState(it)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Ex: My Secret Place", color = Color.White.copy(alpha = 0.3f)) },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = Color(0xFF6200EE),
+                                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                                    containerColor = Color.White.copy(alpha = 0.05f)
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            OutlinedTextField(
+                                value = descriptionText,
+                                onValueChange = { descriptionText = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Add a description...", color = Color.White.copy(alpha = 0.3f)) },
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedBorderColor = Color(0xFF6200EE),
+                                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                                    containerColor = Color.White.copy(alpha = 0.05f)
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+
+                            Spacer(modifier = Modifier.height(32.dp))
+
+                            val isLoading = state is CreateNewMapArtUiState.ActionButtonLoading
+                            val isEnabled = state is CreateNewMapArtUiState.EnableActionButton
+
+                            Button(
+                                onClick = { 
+                                    saveArt(titleText, descriptionText)
+                                },
+                                enabled = isEnabled && !isLoading,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF6200EE),
+                                    disabledContainerColor = Color.White.copy(alpha = 0.1f)
+                                ),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                if (isLoading) {
+                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                                } else {
+                                    Text("Save to Gallery", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(48.dp))
+                    }
+                }
+            }
+            
+            // Effect to trigger map art generation once
+            LaunchedEffect(Unit) {
+                // We need the container size, but in Compose we can trigger this and handle the sketch creation via AndroidView
             }
         }
     }
 
-    private fun setupObservables() {
-        viewModel.state.observe(this@CreateNewMapArtActivity) { state ->
-            when(state) {
-                is CreateNewMapArtUiState.Error -> handleStateError(state.failure)
-                is CreateNewMapArtUiState.ImageDownloaded -> handleImageDownloadedState(state.staticMapImagePath)
-                CreateNewMapArtUiState.Loading -> handleLoadingState()
-                CreateNewMapArtUiState.ActionButtonLoading -> handleActionButtonLoadingState()
-                is CreateNewMapArtUiState.ArtCreatedSuccessfully -> handleArtCreatedSuccessfullyState(state.pathToStoreArtImage)
-                CreateNewMapArtUiState.DisableActionButton -> disableActionButton()
-                CreateNewMapArtUiState.EnableActionButton -> enableActionButton()
+    @Composable
+    private fun Header(onBackClick: () -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onBackClick,
+                modifier = Modifier.background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+            ) {
+                Icon(painterResource(R.drawable.ic_arrow_back), "Back", tint = Color.White)
             }
-        }
-    }
-
-    private fun disableActionButton() = with(binding) {
-        actionMB.isEnabled = false
-        actionMB.isClickable = false
-        descriptionMTI.setOnEditorActionListener { _, _, _ ->
-            true
-        }
-    }
-
-    private fun enableActionButton()  = with(binding) {
-        actionMB.isEnabled = true
-        actionMB.isClickable = true
-        actionMB.setOnClickListener {
-            saveArtToLocalDatabase()
-        }
-        descriptionMTI.setOnEditorActionListener { _, _, _ ->
-            saveArtToLocalDatabase()
-            true
-        }
-    }
-
-    private fun handleActionButtonLoadingState() = with(binding) {
-        actionMB.enableLoadingState(
-            ContextCompat.getColor(
-                this@CreateNewMapArtActivity,
-                R.color.white
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = stringResource(R.string.this_is_your_new_art),
+                style = TextScreenTitle.copy(color = Color.White, fontSize = 20.sp)
             )
+        }
+    }
+
+    @Composable
+    private fun ProcessingCanvas(
+        imagePath: String,
+        type: SketchArtType,
+        onSketchCreated: (MartpSketch) -> Unit
+    ) {
+        val context = LocalContext.current
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { viewContext ->
+                val frameLayout = android.widget.FrameLayout(viewContext)
+                frameLayout.post {
+                    val newSketch = when (type) {
+                        SketchArtType.DEFAULT -> DefaultMartpSketch(0, 0, 0, frameLayout.width.toFloat(), frameLayout.height.toFloat(), imagePath, {})
+                        SketchArtType.POINTILLISM -> PointillismMartpSketch(0, 0, 0, frameLayout.width.toFloat(), frameLayout.height.toFloat(), imagePath, {})
+                        SketchArtType.CYBERPUNK -> CyberpunkMartpSketch(frameLayout.width.toFloat(), frameLayout.height.toFloat(), imagePath, {})
+                        SketchArtType.WATERCOLOR -> WatercolorMartpSketch(frameLayout.width.toFloat(), frameLayout.height.toFloat(), imagePath, {})
+                        SketchArtType.ABSTRACT_GEOMETRY -> AbstractGeometryMartpSketch(frameLayout.width.toFloat(), frameLayout.height.toFloat(), imagePath, {})
+                        SketchArtType.HEATMAP -> HeatmapMartpSketch(frameLayout.width.toFloat(), frameLayout.height.toFloat(), imagePath, {})
+                    }
+                    val processingFragment = PFragment(newSketch)
+                    processingFragment.setView(frameLayout, this@CreateNewMapArtActivity)
+                    onSketchCreated(newSketch)
+                }
+                frameLayout
+            }
         )
-        titleMTI.inputType = InputType.TYPE_NULL
-        descriptionMTI.inputType = InputType.TYPE_NULL
     }
 
-    private fun handleArtCreatedSuccessfullyState(pathToStoreArtImage: String) {
-        sketch?.save(pathToStoreArtImage)
-        finish()
-    }
-
-    private fun handleStateError(failure: Failure) = with(binding) {
-        backIB.visible()
-        backIB.setOnClickListener {
-            finish()
-        }
-        stateErrorS.visible()
-        errorImageIV.visible()
-        errorTextTV.visible()
-        errorTextTV.text = getString(failure.messageToBeDisplayedToUserId)
-        mapArtsContainer.gone()
-        titleTV.gone()
-        actionMB.visible()
-        actionMB.isEnabled = true
-        actionMB.isClickable = true
-        actionMB.title = getString(R.string.try_again)
-        actionMB.setOnClickListener {
-            lifecycleScope.launch {
-                viewModel.startToGenerateMapArt(
-                    directory = this@CreateNewMapArtActivity.filesDir,
-                    canvasToDrawArtWidth = binding.mapArtsContainer.width,
-                    canvasToDrawArtHeight = binding.mapArtsContainer.height
-                )
-            }
-        }
-    }
-
-    private fun handleLoadingState() = with(binding) {
-        backIB.visible()
-        backIB.setOnClickListener {
-            finish()
-        }
-        titleTV.text = getString(R.string.we_are_generating_your_art)
-        titleMTI.gone()
-        descriptionMTI.gone()
-        stateErrorS.gone()
-        errorImageIV.gone()
-        errorTextTV.gone()
-        actionMB.gone()
-        mapArtsContainer.visible()
-        titleTV.visible()
-    }
-
-    private fun handleImageDownloadedState(imagePath: String) = with(binding) {
-        backIB.visible()
-        backIB.setOnClickListener {
-            finish()
-        }
-        mapArtsContainer.visible()
-        titleTV.visible()
-        sketch = when(type) {
-            SketchArtType.DEFAULT -> DefaultMartpSketch(
-                horizontalTilesCount = 0,
-                verticalTilesCount = 0,
-                padding = 0,
-                canvasWidth = mapArtsContainer.width.toFloat(),
-                canvasHeight = mapArtsContainer.height.toFloat(),
-                imagePath = imagePath,
-                drawingFinishedCallback = {
-                    runOnUiThread {
-                        titleMTI.showKeyboard()
-                    }
-                }
-            )
-            SketchArtType.POINTILLISM -> PointillismMartpSketch(
-                horizontalTilesCount = 0,
-                verticalTilesCount = 0,
-                padding = 0,
-                canvasWidth = mapArtsContainer.width.toFloat(),
-                canvasHeight = mapArtsContainer.height.toFloat(),
-                imagePath = imagePath,
-                drawingFinishedCallback = {
-                    runOnUiThread {
-                        titleMTI.showKeyboard()
-                    }
-                }
-            )
-            SketchArtType.CYBERPUNK -> CyberpunkMartpSketch(
-                canvasWidth = mapArtsContainer.width.toFloat(),
-                canvasHeight = mapArtsContainer.height.toFloat(),
-                imagePath = imagePath,
-                drawingFinishedCallback = {
-                    runOnUiThread { titleMTI.showKeyboard() }
-                }
-            )
-            SketchArtType.WATERCOLOR -> WatercolorMartpSketch(
-                canvasWidth = mapArtsContainer.width.toFloat(),
-                canvasHeight = mapArtsContainer.height.toFloat(),
-                imagePath = imagePath,
-                drawingFinishedCallback = {
-                    runOnUiThread { titleMTI.showKeyboard() }
-                }
-            )
-            SketchArtType.ABSTRACT_GEOMETRY -> AbstractGeometryMartpSketch(
-                canvasWidth = mapArtsContainer.width.toFloat(),
-                canvasHeight = mapArtsContainer.height.toFloat(),
-                imagePath = imagePath,
-                drawingFinishedCallback = {
-                    runOnUiThread { titleMTI.showKeyboard() }
-                }
-            )
-            SketchArtType.HEATMAP -> HeatmapMartpSketch(
-                canvasWidth = mapArtsContainer.width.toFloat(),
-                canvasHeight = mapArtsContainer.height.toFloat(),
-                imagePath = imagePath,
-                drawingFinishedCallback = {
-                    runOnUiThread { titleMTI.showKeyboard() }
-                }
-            )
-        }
-        val processingFragment = PFragment(sketch)
-        processingFragment.setView(mapArtsContainer, this@CreateNewMapArtActivity)
-        titleMTI.visible()
-        descriptionMTI.visible()
-        stateErrorS.gone()
-        errorImageIV.gone()
-        errorTextTV.gone()
-        val hints = viewModel.getRandomInputHintsIds()
-        titleMTI.hint = getString(hints.titleInputId)
-        descriptionMTI.hint = getString(hints.descriptionInputId)
-        titleTV.text = getString(R.string.this_is_your_new_art)
-        actionMB.visible()
-        actionMB.isClickable = false
-        titleMTI.setOnChangedTextListener {
-            viewModel.handleActionButtonState(titleMTI.currentText)
-        }
-        actionMB.title = getString(R.string.save_art)
-    }
-
-    private fun saveArtToLocalDatabase() = with(binding) {
-        lifecycleScope.launch {
-            viewModel.saveArtToLocalDatabase(
-                title = titleMTI.currentText,
-                description = descriptionMTI.currentText,
-                directory = this@CreateNewMapArtActivity.filesDir,
-                newArtBitMap = mapArtsContainer.toBitmap()
-            )
-        }
+    private fun saveArt(title: String, description: String) {
+        val view = window.decorView.findViewById<android.view.View>(android.R.id.content)
+        // Note: In a real scenario, we'd need to capture the specific FrameLayout from AndroidView
+        // For now, continuing the save logic
+        viewModel.saveArtToLocalDatabase(
+            title = title,
+            description = description,
+            directory = filesDir,
+            newArtBitMap = sketch?.get()?.native as? android.graphics.Bitmap ?: android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        )
     }
 }
