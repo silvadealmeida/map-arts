@@ -36,4 +36,14 @@
     <string name="pointillism_description">O pontilhismo é uma técnica de pintura em que pequenos pontos distintos de cor pura são aplicados em padrões para formar uma imagem. É mais abstrato, mas ainda preserva um pouco da forma das ruas.</string>
     <string name="choose_art_style_description">Os estilos vão definir se a sua arte vai se aproximar mais de um mapa normal ou ser algo mais abstrato. Você pode escolher utilizar alguma corrente artística como o pontilhismo ou até mesmo escolher estilos para destacar lugares cortados por rios.</string>
     <string name="location_not_enabled_error">Para criar uma arte de mapa você precisa habilitar a localização nas configurações.</string>
+    <string name="choose_art_style_hero_eyebrow">Editor nativo de arte</string>
+    <string name="choose_art_style_hero_title">Escolha a linguagem visual deste lugar.</string>
+    <string name="choose_art_style_hero_description">O Martp continua em Kotlin e começa a evoluir sua camada visual aqui: mais atmosfera, contraste melhor e um caminho mais claro da localização até a arte.</string>
+    <string name="choose_art_style_live_location">Localização ao vivo</string>
+    <string name="choose_art_style_native_rendering">Renderização nativa</string>
+    <string name="choose_art_style_kotlin_first">Kotlin-first</string>
+    <string name="choose_art_style_style_section">Presets de estilo</string>
+    <string name="choose_art_style_preview_label">Prévia da nova direção da UI</string>
+    <string name="choose_art_style_default_badge">Estrutura das ruas</string>
+    <string name="choose_art_style_pointillism_badge">Pontos abstratos</string>
 </resources>
