@@ -26,6 +26,12 @@ Martp is an interactive art generator that uses geolocation as a user interactio
 * Kotlin
 * Processing
 * Mapbox
+
+## Modernization Direction
+
+Martp is continuing as an Android/Kotlin project. The current modernization plan keeps the native app and evolves it with a more immersive UI, gradual Compose adoption, and future rendering upgrades instead of rewriting the product for the web.
+
+See the roadmap in [docs/kotlin-modernization-roadmap.md](docs/kotlin-modernization-roadmap.md).
   
 ## Getting Started
 
@@ -77,4 +83,3 @@ Manoel Ribeiro - [Linkedin](https://www.linkedin.com/in/manoellribeiro/)
 * [IHAC UFBA](https://ihac.ufba.br/pt/home/)
 * [Steves Makerspace - Youtube Channel ](https://www.youtube.com/@StevesMakerspace)
 * [Privacy Policy - Templates](https://github.com/ArthurGareginyan/privacy-policy-template)
-
