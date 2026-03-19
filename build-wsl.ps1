@@ -22,18 +22,36 @@ $avdName = "Medium_Phone_API_36.1"
 if ($Emulator) {
     $Install = $true
 
-    $devices = & $adb devices 2>$null | Select-String "emulator-"
-    if (-not $devices) {
+    # Verifica se o emulador esta rodando E online
+    $deviceLine = & $adb devices 2>$null | Select-String "emulator-"
+    $isOnline = $deviceLine | Select-String "device$"
+
+    if (-not $deviceLine) {
         Write-Host "=== Iniciando emulador ($avdName)... ===" -ForegroundColor Cyan
         Start-Process -FilePath $emulatorExe -ArgumentList "-avd", $avdName
+    } elseif (-not $isOnline) {
+        Write-Host "Emulador detectado mas offline/unauthorized. Reiniciando adb..." -ForegroundColor Yellow
+        & $adb kill-server 2>$null
+        Start-Sleep -Seconds 2
+        & $adb start-server 2>$null
+        Start-Sleep -Seconds 2
+    } else {
+        Write-Host "Emulador ja esta rodando e online." -ForegroundColor Green
+    }
+
+    if (-not $isOnline) {
         Write-Host "Aguardando emulador bootar..." -ForegroundColor Yellow
-        & $adb wait-for-device
+        & $adb wait-for-device 2>$null
         $retries = 0
         $booted = ""
-        while ($booted -ne "1" -and $retries -lt 60) {
-            Start-Sleep -Seconds 3
-            $result = & $adb shell getprop sys.boot_completed 2>$null
-            if ($result) { $booted = $result.ToString().Trim() }
+        while ($booted -ne "1" -and $retries -lt 90) {
+            Start-Sleep -Seconds 2
+            try {
+                $result = & $adb shell getprop sys.boot_completed 2>$null
+                if ($result) { $booted = $result.ToString().Trim() }
+            } catch {
+                # device offline, keep waiting
+            }
             $retries++
         }
         if ($booted -eq "1") {
@@ -41,8 +59,6 @@ if ($Emulator) {
         } else {
             Write-Host "Timeout esperando emulador. Continuando mesmo assim..." -ForegroundColor Yellow
         }
-    } else {
-        Write-Host "Emulador ja esta rodando." -ForegroundColor Green
     }
 }
 
@@ -58,13 +74,30 @@ if ($LASTEXITCODE -ne 0) {
 
 if ($Install) {
     Write-Host "=== Instalando APK... ===" -ForegroundColor Yellow
-    & $adb install -r $apk
-    if ($LASTEXITCODE -eq 0) {
+
+    # Tenta instalar com retry (adb protocol fault pode acontecer)
+    $installOk = $false
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        & $adb install -r $apk
+        if ($LASTEXITCODE -eq 0) {
+            $installOk = $true
+            break
+        }
+        Write-Host "Tentativa $attempt falhou. Reiniciando adb e tentando novamente..." -ForegroundColor Yellow
+        & $adb kill-server 2>$null
+        Start-Sleep -Seconds 2
+        & $adb start-server 2>$null
+        Start-Sleep -Seconds 3
+        & $adb wait-for-device 2>$null
+        Start-Sleep -Seconds 2
+    }
+
+    if ($installOk) {
         Write-Host "Instalado com sucesso!" -ForegroundColor Green
         Write-Host "=== Abrindo app... ===" -ForegroundColor Yellow
         & $adb shell am start -n $launcherActivity
         Write-Host "App aberto!" -ForegroundColor Green
     } else {
-        Write-Host "Falha na instalacao. Dispositivo/emulador conectado?" -ForegroundColor Red
+        Write-Host "Falha na instalacao apos 3 tentativas. Dispositivo/emulador conectado?" -ForegroundColor Red
     }
 }
