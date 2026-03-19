@@ -1,48 +1,48 @@
-# 🚀 Setup Local - Rodando o Branch `new_ui`
+# 🚀 Local Setup - Running the `new_ui` Branch
 
-## ✅ Configuração Atual
+## ✅ Current Configuration
 
-A migração de **Mapbox para MapTiler/MapLibre** já foi concluída e commitada.
+The migration from **Mapbox to MapTiler/MapLibre** has been completed and committed.
 
-### Branches e Commits
-- **Branch Atual**: `new_ui`
-- **Commit da Migração**: `cdc6afa` - "feat: migrate map provider from Mapbox to MapTiler/MapLibre"
-- **API Key Configurada**: `MAPTILER_API_KEY` em `local.properties`
+### Branches and Commits
+- **Current Branch**: `new_ui`
+- **Migration Commit**: `cdc6afa` - "feat: migrate map provider from Mapbox to MapTiler/MapLibre"
+- **API Key Configured**: `MAPTILER_API_KEY` in `local.properties`
 
-### ✅ O que já foi feito
-- ✅ Migração de `MapboxApiService` → `MaplibreApiService`
-- ✅ Atualização de DI (`NetworkModule`, `ViewModelModule`)
-- ✅ Testes unitários atualizados
-- ✅ Documentação atualizada (README.md)
-- ✅ Gradle properties otimizado para Windows
-- ✅ Build configuration para `MAPTILER_API_KEY`
+### ✅ What's Already Done
+- ✅ Migration of `MapboxApiService` → `MaplibreApiService`
+- ✅ Dependency Injection updates (`NetworkModule`, `ViewModelModule`)
+- ✅ Unit tests updated
+- ✅ Documentation updated (README.md)
+- ✅ Gradle properties optimized for Windows
+- ✅ Build configuration for `MAPTILER_API_KEY`
 
 ---
 
-## 🎯 Como Rodar no Simulador
+## 🎯 How to Run on Simulator
 
-### Opção 1: Android Studio (Recomendado - Mais Estável)
+### Option 1: Android Studio (Recommended - More Stable)
 
-1. **Abra o Projeto**
+1. **Open the Project**
    ```
    File → Open → C:\Users\almeida\AndroidStudioProjects\map-arts
    ```
 
-2. **Aguarde o Gradle Sync**
-   - Android Studio sincronizará as dependências automaticamente
-   - A maioria dos problemas de cache do Gradle são contornados automaticamente pelo IDE
+2. **Wait for Gradle Sync**
+   - Android Studio will sync dependencies automatically
+   - Most Gradle cache issues are handled automatically by the IDE
 
-3. **Configure um Emulador (ou conecte um device)**
-   - Clique em `AVD Manager` (no menu superior)
-   - Crie um novo emulador ou selecione um existente
-   - Inicie o emulador
+3. **Configure an Emulator (or connect a device)**
+   - Click on `AVD Manager` (top menu)
+   - Create a new emulator or select an existing one
+   - Start the emulator
 
-4. **Clique em "Run" (Shift+F10)**
-   - Selecione o emulador/device
-   - O app será instalado e executado automaticamente
-   - Você verá o novo visual do `new_ui` em ação!
+4. **Click "Run" (Shift+F10)**
+   - Select the emulator/device
+   - The app will be installed and run automatically
+   - You'll see the new `new_ui` visual in action!
 
-### Opção 2: Terminal (Se necessário)
+### Option 2: Terminal (If needed)
 ```powershell
 Set-Location "C:\Users\almeida\AndroidStudioProjects\map-arts"
 $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
@@ -52,15 +52,15 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## 🔑 Configurações Necessárias
+## 🔑 Required Configuration
 
-### `local.properties` (já configurado)
+### `local.properties` (already configured)
 ```properties
 MAPTILER_API_KEY=7JPIBLM72YSpzs7BgOAv
 ```
-✅ Já está configurado em `C:\Users\almeida\AndroidStudioProjects\map-arts\local.properties`
+✅ Already configured at `C:\Users\almeida\AndroidStudioProjects\map-arts\local.properties`
 
-### `gradle.properties` (Otimizado para Windows)
+### `gradle.properties` (Optimized for Windows)
 ```properties
 org.gradle.vfs.watch=false
 org.gradle.daemon=false
@@ -69,49 +69,50 @@ org.gradle.parallel=false
 org.gradle.workers.max=1
 android.suppressUnsupportedCompileSdk=36
 ```
-✅ Já está configurado para evitar problemas de file locking no Windows
+✅ Already configured to prevent file locking issues on Windows
 
 ---
 
-## 📱 Validar o Novo Visual
+## 📱 Validate the New Visual
 
-Quando o app rodar, você deve ver:
-- ✅ Nova UI com Jetpack Compose
-- ✅ Integração com MapTiler para mapas estáticos
-- ✅ Geolocalização funcionando
-- ✅ Arts sendo geradas com a nova engine reativa
-
----
-
-## 🐛 Se encontrar problemas
-
-### Problema: "Could not move temporary workspace"
-- Este é um bug conhecido do Gradle 8.x no Windows
-- **Solução**: Use Android Studio IDE (ele contorna automaticamente)
-- Se ainda persistir: limpe `~/.gradle/caches` e tente novamente no IDE
-
-### Problema: API Key não funciona
-- Verifique se `MAPTILER_API_KEY` está em `local.properties`
-- Confirme que o valor não tem aspas extras
-
-### Problema: App não encontra o MapTiler
-- Verifique se há conexão com internet no emulador
-- Valide o app com `Logcat` (View → Tool Windows → Logcat)
+When the app runs, you should see:
+- ✅ New UI with Jetpack Compose
+- ✅ MapTiler integration for static maps
+- ✅ Geolocation working
+- ✅ Arts being generated with the new reactive engine
 
 ---
 
-## 📝 Próximos Passos
+## 🐛 Troubleshooting
 
-Após ver o app rodando:
-1. Testar fluxos de geolocalização
-2. Capturar screenshots do novo visual
-3. Fazer commit de melhorias/ajustes se necessário
-4. Preparar para merge/release
+### Issue: "Could not move temporary workspace"
+- This is a known bug in Gradle 8.x on Windows
+- **Solution**: Use Android Studio IDE (it automatically handles this)
+- If it persists: clear `~/.gradle/caches` and try again in the IDE
+
+### Issue: API Key not working
+- Verify that `MAPTILER_API_KEY` is in `local.properties`
+- Confirm the value doesn't have extra quotes
+
+### Issue: App can't find MapTiler
+- Verify internet connection is available in the emulator
+- Check the app with `Logcat` (View → Tool Windows → Logcat)
 
 ---
 
-**Estado**: ✅ Pronto para Rodar  
-**Data**: 2026-03-19  
+## 📝 Next Steps
+
+After seeing the app running:
+1. Test geolocation flows
+2. Capture screenshots of the new visual
+3. Commit any improvements/adjustments if needed
+4. Prepare for merge/release
+
+---
+
+**Status**: ✅ Ready to Run  
+**Date**: 2026-03-19  
 **Branch**: `new_ui`  
 **API Provider**: MapTiler/MapLibre
+
 
