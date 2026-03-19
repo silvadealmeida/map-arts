@@ -35,7 +35,7 @@ class CyberpunkMartpSketch(
     }
 
     override fun draw() {
-        background(10, 10, 25)
+        background(10f, 10f, 25f)
         drawArtFrame()
         
         mapImage?.let {

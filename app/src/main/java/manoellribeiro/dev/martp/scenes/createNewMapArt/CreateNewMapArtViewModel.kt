@@ -107,7 +107,7 @@ class CreateNewMapArtViewModel @Inject constructor(
         val height = originalBitmap.height
         val footerHeight = (height * 0.12f).toInt()
         
-        val resultBitmap = Bitmap.createBitmap(width, height + footerHeight, originalBitmap.config)
+        val resultBitmap = Bitmap.createBitmap(width, height + footerHeight, originalBitmap.config ?: Bitmap.Config.ARGB_8888)
         val canvas = Canvas(resultBitmap)
         
         // Draw original art

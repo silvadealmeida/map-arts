@@ -10,6 +10,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +43,7 @@ import manoellribeiro.dev.martp.core.sketches.*
 import processing.android.PFragment
 
 @AndroidEntryPoint
-class CreateNewMapArtActivity : ComponentActivity(), SensorEventListener {
+class CreateNewMapArtActivity : FragmentActivity(), SensorEventListener {
 
     private val viewModel: CreateNewMapArtViewModel by viewModels()
     private var sketch: MartpSketch? = null
@@ -149,7 +152,8 @@ class CreateNewMapArtActivity : ComponentActivity(), SensorEventListener {
                                     unfocusedTextColor = Color.White,
                                     focusedBorderColor = Color(0xFF6200EE),
                                     unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
-                                    containerColor = Color.White.copy(alpha = 0.05f)
+                                    focusedContainerColor = Color.White.copy(alpha = 0.05f),
+                                    unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
                                 ),
                                 shape = RoundedCornerShape(16.dp)
                             )
@@ -166,7 +170,8 @@ class CreateNewMapArtActivity : ComponentActivity(), SensorEventListener {
                                     unfocusedTextColor = Color.White,
                                     focusedBorderColor = Color(0xFF6200EE),
                                     unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
-                                    containerColor = Color.White.copy(alpha = 0.05f)
+                                    focusedContainerColor = Color.White.copy(alpha = 0.05f),
+                                    unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
                                 ),
                                 shape = RoundedCornerShape(16.dp)
                             )
@@ -274,11 +279,13 @@ class CreateNewMapArtActivity : ComponentActivity(), SensorEventListener {
     }
 
     private fun saveArt(title: String, description: String) {
-        viewModel.saveArtToLocalDatabase(
-            title = title,
-            description = description,
-            directory = filesDir,
-            newArtBitMap = sketch?.get()?.native as? android.graphics.Bitmap ?: android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-        )
+        lifecycleScope.launch {
+            viewModel.saveArtToLocalDatabase(
+                title = title,
+                description = description,
+                directory = filesDir,
+                newArtBitMap = sketch?.get()?.native as? android.graphics.Bitmap ?: android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            )
+        }
     }
 }

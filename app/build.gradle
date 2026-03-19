@@ -10,18 +10,18 @@ plugins {
 }
 
 android {
-    namespace 'manoellribeiro.dev.martp'
-    compileSdk 36
+    namespace = 'manoellribeiro.dev.martp'
+    compileSdk = 36
 
     defaultConfig {
         applicationId "manoellribeiro.dev.martp"
-        minSdk 23
-        targetSdk 35
+        minSdk = 23
+        targetSdk = 35
         versionCode 1
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        multiDexEnabled true
+        multiDexEnabled = true
     }
 
     buildFeatures {
@@ -119,5 +119,5 @@ dependencies {
 }
 
 kapt {
-    correctErrorTypes true
+    correctErrorTypes = true
 }

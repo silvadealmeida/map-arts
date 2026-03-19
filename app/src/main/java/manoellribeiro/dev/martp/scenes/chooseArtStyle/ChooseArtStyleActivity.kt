@@ -164,7 +164,7 @@ private fun Header() {
         IconButton(
             onClick = { onBackPressedDispatcher?.onBackPressed() },
             modifier = Modifier
-                .background(Color.White.withAlpha(0.1f), RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_back),
