@@ -6,16 +6,17 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -34,12 +35,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dagger.hilt.android.AndroidEntryPoint
+import manoellribeiro.dev.martp.BuildConfig
 import manoellribeiro.dev.martp.R
 import manoellribeiro.dev.martp.core.components.compose.theme.*
 import manoellribeiro.dev.martp.core.extensions.getEnumExtra
 import manoellribeiro.dev.martp.core.extensions.orNull
 import manoellribeiro.dev.martp.core.models.failures.SketchArtType
 import manoellribeiro.dev.martp.core.sketches.*
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
 import processing.android.PFragment
 
 @AndroidEntryPoint
@@ -54,6 +61,7 @@ class CreateNewMapArtActivity : FragmentActivity(), SensorEventListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        MapLibre.getInstance(this)
         enableEdgeToEdge()
         type = intent.getEnumExtra<SketchArtType>().orNull { SketchArtType.DEFAULT }
         
@@ -65,156 +73,145 @@ class CreateNewMapArtActivity : FragmentActivity(), SensorEventListener {
             var titleText by remember { mutableStateOf("") }
             var descriptionText by remember { mutableStateOf("") }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF0F0F1A))
-            ) {
-                // Background Glow
-                Box(
-                    modifier = Modifier
-                        .size(300.dp)
-                        .align(Alignment.TopEnd)
-                        .offset(x = 100.dp, y = (-100).dp)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(Color(0x226200EE), Color.Transparent)
+            Box(modifier = Modifier.fillMaxSize().background(TwColors.DeepSpace)) {
+                
+                // 1. Full-Screen Canvas / Map (The Core focus)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (val currentState = state) {
+                        is CreateNewMapArtUiState.ImageDownloaded -> {
+                            ProcessingCanvas(
+                                imagePath = currentState.staticMapImagePath,
+                                type = type,
+                                onSketchCreated = { sketch = it }
                             )
-                        )
-                )
+                        }
+                        else -> {
+                            InteractiveMapLibre(viewModel)
+                        }
+                    }
+                }
 
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    contentWindowInsets = WindowInsets.safeDrawing,
-                ) { contentPadding ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
-                            .padding(horizontal = 24.dp)
-                            .verticalScroll(rememberScrollState())
+                // 2. Overlay: Top Controls (Minimalist)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 60.dp, start = 24.dp),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    IconButton(
+                        onClick = { finish() },
+                        modifier = Modifier.size(56.dp).twGlass()
                     ) {
-                        Header(onBackClick = { finish() })
+                        Icon(painterResource(R.drawable.ic_arrow_back), "Back", tint = Color.White)
+                    }
+                }
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                // 3. Overlay: Bottom Bento Control Panel
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp)
+                ) {
+                    BentoControlPanel(
+                        titleText = titleText,
+                        onTitleChange = { 
+                            titleText = it
+                            viewModel.handleActionButtonState(it)
+                        },
+                        descriptionText = descriptionText,
+                        onDescriptionChange = { descriptionText = it },
+                        state = state,
+                        onSaveClick = { saveArt(titleText, descriptionText) }
+                    )
+                }
+            }
+        }
+        
+        lifecycleScope.launch {
+             viewModel.startToGenerateMapArt(filesDir, 1080, 1080)
+        }
+    }
 
-                        // Art Canvas Container
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(32.dp))
-                                .background(Color.Black.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            when (val currentState = state) {
-                                is CreateNewMapArtUiState.Loading -> {
-                                    CircularProgressIndicator(color = Color(0xFF6200EE))
-                                }
-                                is CreateNewMapArtUiState.ImageDownloaded -> {
-                                    ProcessingCanvas(
-                                        imagePath = currentState.staticMapImagePath,
-                                        type = type,
-                                        onSketchCreated = { sketch = it }
-                                    )
-                                }
-                                is CreateNewMapArtUiState.Error -> {
-                                    Text(
-                                        text = stringResource(currentState.failure.messageToBeDisplayedToUserId),
-                                        color = Color.White,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                }
-                                else -> {}
-                            }
-                        }
+    @Composable
+    private fun BentoControlPanel(
+        titleText: String,
+        onTitleChange: (String) -> Unit,
+        descriptionText: String,
+        onDescriptionChange: (String) -> Unit,
+        state: CreateNewMapArtUiState?,
+        onSaveClick: () -> Unit
+    ) {
+        val isLoading = state is CreateNewMapArtUiState.ActionButtonLoading
+        val isEnabled = state is CreateNewMapArtUiState.EnableActionButton
 
-                        Spacer(modifier = Modifier.height(32.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth().twGlass().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(8.dp).background(TwColors.PrimaryNeon, CircleShape))
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "ART ENGINE v2.0",
+                    color = TwColors.PrimaryNeon,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 2.sp
+                )
+            }
 
-                        if (state is CreateNewMapArtUiState.ImageDownloaded || state is CreateNewMapArtUiState.EnableActionButton || state is CreateNewMapArtUiState.DisableActionButton) {
-                            Text(
-                                text = "Give it a name",
-                                style = TextTitle.copy(color = Color.White, fontSize = 18.sp)
-                            )
-                            
-                            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = titleText,
+                onValueChange = onTitleChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Untitled Art", color = Color.White.copy(alpha = 0.3f)) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = TwColors.PrimaryNeon.copy(alpha = 0.5f),
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f)
+                ),
+                shape = RoundedCornerShape(16.dp),
+                maxLines = 1
+            )
 
-                            OutlinedTextField(
-                                value = titleText,
-                                onValueChange = { 
-                                    titleText = it
-                                    viewModel.handleActionButtonState(it)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("Ex: My Secret Place", color = Color.White.copy(alpha = 0.3f)) },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White,
-                                    focusedBorderColor = Color(0xFF6200EE),
-                                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
-                                    focusedContainerColor = Color.White.copy(alpha = 0.05f),
-                                    unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
-                                ),
-                                shape = RoundedCornerShape(16.dp)
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            OutlinedTextField(
-                                value = descriptionText,
-                                onValueChange = { descriptionText = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                placeholder = { Text("Add a description...", color = Color.White.copy(alpha = 0.3f)) },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White,
-                                    focusedBorderColor = Color(0xFF6200EE),
-                                    unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
-                                    focusedContainerColor = Color.White.copy(alpha = 0.05f),
-                                    unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
-                                ),
-                                shape = RoundedCornerShape(16.dp)
-                            )
-
-                            Spacer(modifier = Modifier.height(32.dp))
-
-                            val isLoading = state is CreateNewMapArtUiState.ActionButtonLoading
-                            val isEnabled = state is CreateNewMapArtUiState.EnableActionButton
-
-                            Button(
-                                onClick = { 
-                                    saveArt(titleText, descriptionText)
-                                },
-                                enabled = isEnabled && !isLoading,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF6200EE),
-                                    disabledContainerColor = Color.White.copy(alpha = 0.1f)
-                                ),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                if (isLoading) {
-                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                                } else {
-                                    Text("Save to Gallery", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        
-                        Spacer(modifier = Modifier.height(48.dp))
+            Button(
+                onClick = onSaveClick,
+                enabled = isEnabled && !isLoading,
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TwColors.SecondaryNeon,
+                    disabledContainerColor = Color.White.copy(alpha = 0.05f)
+                ),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("MINT TO GALLERY", fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Icon(painterResource(R.drawable.ic_adventure_map), null, modifier = Modifier.size(20.dp))
                     }
                 }
             }
         }
     }
 
+    @Composable
+    private fun InteractiveMapLibre(viewModel: CreateNewMapArtViewModel) {
+        AndroidView(
+            factory = {
+                MapView(it).apply {
+                    getMapAsync { map ->
+                        map.setStyle(Style.Builder().fromUri("https://api.maptiler.com/maps/dark-v2/style.json?key=${BuildConfig.MAPTILER_API_KEY}"))
+                        map.cameraPosition = CameraPosition.Builder().target(LatLng(0.0, 0.0)).zoom(12.0).build()
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+
     override fun onResume() {
         super.onResume()
-        accelerometer?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
-        }
+        accelerometer?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
     }
 
     override fun onPause() {
@@ -229,26 +226,6 @@ class CreateNewMapArtActivity : FragmentActivity(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-
-    @Composable
-    private fun Header(onBackClick: () -> Unit) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onBackClick,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-            ) {
-                Icon(painterResource(R.drawable.ic_arrow_back), "Back", tint = Color.White)
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = stringResource(R.string.this_is_your_new_art),
-                style = TextScreenTitle.copy(color = Color.White, fontSize = 20.sp)
-            )
-        }
-    }
 
     @Composable
     private fun ProcessingCanvas(

@@ -22,42 +22,70 @@ $avdName = "Medium_Phone_API_36.1"
 if ($Emulator) {
     $Install = $true
 
-    # Verifica se o emulador esta rodando E online
-    $deviceLine = & $adb devices 2>$null | Select-String "emulator-"
-    $isOnline = $deviceLine | Select-String "device$"
+    # Limpa adb para evitar conexoes stale
+    Write-Host "=== Preparando adb... ===" -ForegroundColor Cyan
+    & $adb kill-server 2>$null
+    Start-Sleep -Seconds 1
+    & $adb start-server 2>$null
+    Start-Sleep -Seconds 1
 
-    if (-not $deviceLine) {
-        Write-Host "=== Iniciando emulador ($avdName)... ===" -ForegroundColor Cyan
-        Start-Process -FilePath $emulatorExe -ArgumentList "-avd", $avdName
-    } elseif (-not $isOnline) {
-        Write-Host "Emulador detectado mas offline/unauthorized. Reiniciando adb..." -ForegroundColor Yellow
-        & $adb kill-server 2>$null
-        Start-Sleep -Seconds 2
-        & $adb start-server 2>$null
-        Start-Sleep -Seconds 2
-    } else {
+    # Verifica se o emulador ja esta rodando e online
+    $deviceLine = & $adb devices 2>$null | Select-String "emulator-.*device"
+
+    if ($deviceLine) {
         Write-Host "Emulador ja esta rodando e online." -ForegroundColor Green
-    }
+    } else {
+        # Mata emulador zombie se existir
+        $emulatorProc = Get-Process -Name "qemu-system*" -ErrorAction SilentlyContinue
+        if ($emulatorProc) {
+            Write-Host "Matando emulador zombie..." -ForegroundColor Yellow
+            $emulatorProc | Stop-Process -Force
+            Start-Sleep -Seconds 2
+        }
 
-    if (-not $isOnline) {
-        Write-Host "Aguardando emulador bootar..." -ForegroundColor Yellow
-        & $adb wait-for-device 2>$null
-        $retries = 0
+        Write-Host "=== Iniciando emulador ($avdName)... ===" -ForegroundColor Cyan
+        Start-Process -FilePath $emulatorExe -ArgumentList "-avd", $avdName, "-gpu", "auto", "-no-snapshot-load"
+
+        # Espera o emulador aparecer no adb devices (ate 60s)
+        Write-Host "Aguardando emulador conectar ao adb..." -ForegroundColor Yellow
+        $found = $false
+        for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 2
+            $devs = & $adb devices 2>$null | Select-String "emulator-"
+            if ($devs) {
+                $found = $true
+                Write-Host "Emulador detectado no adb." -ForegroundColor Green
+                break
+            }
+            Write-Host "  ...aguardando ($($i*2)s)" -ForegroundColor DarkGray
+        }
+
+        if (-not $found) {
+            Write-Host "ERRO: Emulador nao apareceu no adb apos 60s. Abortando." -ForegroundColor Red
+            exit 1
+        }
+
+        # Agora espera o boot completar
+        Write-Host "Aguardando boot completo..." -ForegroundColor Yellow
         $booted = ""
-        while ($booted -ne "1" -and $retries -lt 90) {
+        for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep -Seconds 2
             try {
                 $result = & $adb shell getprop sys.boot_completed 2>$null
                 if ($result) { $booted = $result.ToString().Trim() }
-            } catch {
-                # device offline, keep waiting
+            } catch { }
+            if ($booted -eq "1") { break }
+            if ($i % 5 -eq 0) {
+                Write-Host "  ...bootando ($($i*2)s)" -ForegroundColor DarkGray
             }
-            $retries++
         }
+
         if ($booted -eq "1") {
             Write-Host "Emulador pronto!" -ForegroundColor Green
+            # Pequena pausa extra para UI estabilizar
+            Start-Sleep -Seconds 3
         } else {
-            Write-Host "Timeout esperando emulador. Continuando mesmo assim..." -ForegroundColor Yellow
+            Write-Host "Timeout esperando boot. Tentando continuar..." -ForegroundColor Yellow
         }
     }
 }
@@ -75,21 +103,36 @@ if ($LASTEXITCODE -ne 0) {
 if ($Install) {
     Write-Host "=== Instalando APK... ===" -ForegroundColor Yellow
 
+    # Verifica que o emulador ainda esta la
+    $devCheck = & $adb devices 2>$null | Select-String "emulator-.*device"
+    if (-not $devCheck) {
+        Write-Host "Emulador sumiu. Reiniciando adb..." -ForegroundColor Yellow
+        & $adb kill-server 2>$null
+        Start-Sleep -Seconds 2
+        & $adb start-server 2>$null
+        Start-Sleep -Seconds 3
+    }
+
     # Tenta instalar com retry (adb protocol fault pode acontecer)
     $installOk = $false
     for ($attempt = 1; $attempt -le 3; $attempt++) {
+        Write-Host "  Tentativa $attempt de 3..." -ForegroundColor DarkGray
         & $adb install -r $apk
         if ($LASTEXITCODE -eq 0) {
             $installOk = $true
             break
         }
-        Write-Host "Tentativa $attempt falhou. Reiniciando adb e tentando novamente..." -ForegroundColor Yellow
+        Write-Host "  Tentativa $attempt falhou. Reiniciando adb..." -ForegroundColor Yellow
         & $adb kill-server 2>$null
         Start-Sleep -Seconds 2
         & $adb start-server 2>$null
         Start-Sleep -Seconds 3
-        & $adb wait-for-device 2>$null
-        Start-Sleep -Seconds 2
+        # Espera device reaparecer
+        for ($w = 0; $w -lt 10; $w++) {
+            $d = & $adb devices 2>$null | Select-String "emulator-.*device"
+            if ($d) { break }
+            Start-Sleep -Seconds 2
+        }
     }
 
     if ($installOk) {
@@ -98,6 +141,9 @@ if ($Install) {
         & $adb shell am start -n $launcherActivity
         Write-Host "App aberto!" -ForegroundColor Green
     } else {
-        Write-Host "Falha na instalacao apos 3 tentativas. Dispositivo/emulador conectado?" -ForegroundColor Red
+        Write-Host "Falha na instalacao apos 3 tentativas." -ForegroundColor Red
     }
 }
+
+Write-Host ""
+Write-Host "=== CONCLUIDO ===" -ForegroundColor Green

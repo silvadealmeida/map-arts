@@ -12,11 +12,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -29,10 +29,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
@@ -67,17 +67,29 @@ class GalleryActivity : ComponentActivity() {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF0F0F1A))
+                    .background(TwColors.DeepSpace)
             ) {
-                // Background Glow
+                // Background Glows (Modern UI accents)
+                Box(
+                    modifier = Modifier
+                        .size(400.dp)
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 150.dp, y = 150.dp)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(TwColors.SecondaryNeon.copy(alpha = 0.2f), Color.Transparent)
+                            )
+                        )
+                )
+                
                 Box(
                     modifier = Modifier
                         .size(300.dp)
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 100.dp, y = 100.dp)
+                        .align(Alignment.TopStart)
+                        .offset(x = (-100).dp, y = (-50).dp)
                         .background(
                             Brush.radialGradient(
-                                colors = listOf(Color(0x2200F2FE), Color.Transparent)
+                                colors = listOf(TwColors.PrimaryNeon.copy(alpha = 0.15f), Color.Transparent)
                             )
                         )
                 )
@@ -87,22 +99,7 @@ class GalleryActivity : ComponentActivity() {
                     contentWindowInsets = WindowInsets.safeDrawing,
                     floatingActionButton = {
                         if (state is GalleryUiState.NotEmptyList || state is GalleryUiState.EmptyList) {
-                            FloatingActionButton(
-                                onClick = { verifyPermissionToAccessLocation() },
-                                containerColor = Color(0xFF6200EE),
-                                contentColor = Color.White,
-                                shape = CircleShape,
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .size(64.dp)
-                                    .border(2.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_my_location),
-                                    contentDescription = "Create New Art",
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
+                            ModernFAB { verifyPermissionToAccessLocation() }
                         }
                     }
                 ) { contentPadding ->
@@ -116,7 +113,7 @@ class GalleryActivity : ComponentActivity() {
                         when (val currentState = state) {
                             GalleryUiState.Loading -> GalleryLoading()
                             GalleryUiState.EmptyList -> GalleryEmptyState { verifyPermissionToAccessLocation() }
-                            is GalleryUiState.NotEmptyList -> GalleryList(
+                            is GalleryUiState.NotEmptyList -> GalleryGrid(
                                 mapArts = currentState.mapArts,
                                 onShareClick = { shareArtImage(it) }
                             )
@@ -138,32 +135,62 @@ class GalleryActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun ModernFAB(onClick: () -> Unit) {
+        FloatingActionButton(
+            onClick = onClick,
+            containerColor = Color.Transparent,
+            elevation = FloatingActionButtonDefaults.elevation(0.dp),
+            modifier = Modifier
+                .padding(16.dp)
+                .size(72.dp)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(TwColors.SecondaryNeon, TwColors.PrimaryNeon)
+                    ),
+                    CircleShape
+                )
+                .twNeonBorder()
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_my_location),
+                contentDescription = "Create New Art",
+                tint = Color.White,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+    }
+
+    @Composable
     private fun GalleryHeader(onInfoClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
                 Text(
-                    text = "Martp",
-                    style = TextScreenTitle.copy(
+                    text = "Map Arts",
+                    style = MaterialTheme.typography.headlineLarge.copy(
                         color = Color.White, 
-                        fontSize = 28.sp, 
-                        letterSpacing = 1.sp
+                        fontWeight = FontWeight.Black,
+                        fontSize = 32.sp,
+                        letterSpacing = (-1).sp
                     )
                 )
                 Text(
-                    text = stringResource(R.string.gallery),
-                    style = TextGraySubTitle.copy(color = Color.White.copy(alpha = 0.5f))
+                    text = stringResource(R.string.gallery).uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = TwColors.PrimaryNeon,
+                        letterSpacing = 2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
             }
             IconButton(
                 onClick = onInfoClick,
-                modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                modifier = Modifier.twGlass()
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_info),
@@ -175,68 +202,75 @@ class GalleryActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun GalleryList(mapArts: List<MapArtEntity>, onShareClick: (String) -> Unit) {
-        LazyColumn(
+    private fun GalleryGrid(mapArts: List<MapArtEntity>, onShareClick: (String) -> Unit) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(mapArts) { art ->
-                GalleryArtCard(art, onShareClick)
+                ModernArtCard(art, onShareClick)
             }
-            item { Spacer(modifier = Modifier.height(80.dp)) }
+            item { Spacer(modifier = Modifier.height(100.dp)) }
         }
     }
 
     @Composable
-    private fun GalleryArtCard(art: MapArtEntity, onShareClick: (String) -> Unit) {
-        Card(
+    private fun ModernArtCard(art: MapArtEntity, onShareClick: (String) -> Unit) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp),
-            shape = RoundedCornerShape(32.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.05f))
+                .twGlass()
+                .clickable { /* Detail View can be added later */ }
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                ) {
-                    AsyncImage(
-                        model = File(art.imagePathLocation),
-                        contentDescription = art.title,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    
-                    IconButton(
-                        onClick = { onShareClick(art.imagePathLocation) },
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(16.dp)
-                            .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_share),
-                            contentDescription = "Share",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            ) {
+                AsyncImage(
+                    model = File(art.imagePathLocation),
+                    contentDescription = art.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
                 
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = art.title,
-                        style = TextTitle.copy(color = Color.White, fontSize = 18.sp)
+                IconButton(
+                    onClick = { onShareClick(art.imagePathLocation) },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(32.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = "Share",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
                     )
-                    if (!art.description.isNullOrBlank()) {
-                        Text(
-                            text = art.description,
-                            style = TextGraySubTitle.copy(color = Color.White.copy(alpha = 0.6f)),
-                            maxLines = 1
-                        )
-                    }
+                }
+            }
+            
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = art.title,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!art.description.isNullOrBlank()) {
+                    Text(
+                        text = art.description,
+                        color = Color.White.copy(alpha = 0.5f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -245,7 +279,7 @@ class GalleryActivity : ComponentActivity() {
     @Composable
     private fun GalleryLoading() {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Color(0xFF6200EE))
+            CircularProgressIndicator(color = TwColors.PrimaryNeon)
         }
     }
 
@@ -258,23 +292,42 @@ class GalleryActivity : ComponentActivity() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_adventure_map),
-                contentDescription = null,
-                modifier = Modifier.size(180.dp)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
+            Box(
+                modifier = Modifier
+                    .size(200.dp)
+                    .background(TwColors.PrimaryNeon.copy(alpha = 0.05f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_adventure_map),
+                    contentDescription = null,
+                    modifier = Modifier.size(120.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(32.dp))
             Text(
                 text = stringResource(R.string.gallery_empty_state_state_message),
-                style = TextMiddleScreenInfoText.copy(color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    color = Color.White.copy(alpha = 0.8f), 
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    lineHeight = 24.sp
+                )
             )
             Spacer(modifier = Modifier.height(32.dp))
             Button(
                 onClick = onCreateClick,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6200EE)),
-                shape = RoundedCornerShape(16.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = TwColors.SecondaryNeon),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .height(56.dp)
+                    .twNeonBorder()
             ) {
-                Text(stringResource(R.string.create_new_art), modifier = Modifier.padding(horizontal = 8.dp))
+                Text(
+                    stringResource(R.string.create_new_art).uppercase(), 
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
             }
         }
     }
@@ -287,8 +340,9 @@ class GalleryActivity : ComponentActivity() {
             verticalArrangement = Arrangement.Center
         ) {
             Text(text = message, color = Color.White)
-            Button(onClick = onRetry) {
-                Text(stringResource(R.string.try_again))
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = TwColors.PrimaryNeon)) {
+                Text(stringResource(R.string.try_again), color = Color.Black)
             }
         }
     }

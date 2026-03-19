@@ -2,6 +2,8 @@ package manoellribeiro.dev.martp.core.sketches
 
 import manoellribeiro.dev.martp.core.models.failures.SketchArtType
 import processing.core.PImage
+import kotlin.math.abs
+import kotlin.math.sin
 
 class HeatmapMartpSketch(
     private val canvasWidth: Float = 640.0F,
@@ -10,32 +12,55 @@ class HeatmapMartpSketch(
     private val drawingFinishedCallback: () -> Unit
 ) : MartpSketch(0, 0, 0, canvasWidth, canvasHeight, imagePath, drawingFinishedCallback) {
 
-    override fun draw() {
-        val mapImage = loadImage(imagePath)
-        mapImage.loadPixels()
-        
-        background(0) // Black background
+    private var mapImage: PImage? = null
+    private var pulseFactor = 0f
+
+    override fun setup() {
+        super.setup()
+        mapImage = loadImage(imagePath)
+        mapImage?.loadPixels()
+        background(0) // Black void
         drawArtFrame()
+        loop()
+    }
+
+    override fun draw() {
+        // Subtle clear to allow trails
+        fill(0f, 0f, 0f, 20f)
+        rect(0f, 0f, width.toFloat(), height.toFloat())
         
-        loadPixels()
-        for (i in 0 until mapImage.pixels.size) {
-            if (isStreetPixel(mapImage.pixels[i])) {
-                val x = (i % mapImage.width).toFloat() + frameThickness + framePadding
-                val y = (i / mapImage.width).toFloat() + frameThickness + framePadding
+        pulseFactor += 0.05f
+        
+        mapImage?.let { img ->
+            // In heatmap, we want to see the energy pulse
+            val pulse = (sin(pulseFactor) * 2f) + abs(tiltX) + abs(tiltY)
+            
+            for (i in 0..100) {
+                val x = random(img.width.toFloat())
+                val y = random(img.height.toFloat())
                 
-                // Drawing a glowing heat point
-                for (r in 10 downTo 1) {
-                    val alpha = map(r.toFloat(), 0f, 10f, 0f, 50f)
-                    val colorHeat = lerpColor(color(0, 0, 255), color(255, 0, 0), map(r.toFloat(), 10f, 1f, 0f, 1f))
+                val pixelColor = img.get(x.toInt(), y.toInt())
+                
+                if (isStreetPixel(pixelColor)) {
+                    // Glow effect with tilt reaction
+                    val glowSize = random(15f, 30f) + pulse
+                    
                     noStroke()
-                    fill(colorHeat, alpha)
-                    ellipse(x, y, r.toFloat() * 2, r.toFloat() * 2)
+                    // Thermal colors: Blue (cold) to Red (hot)
+                    val lerpVal = map(abs(tiltX) + abs(tiltY), 0f, 20f, 0f, 1f)
+                    val heatCol = lerpColor(color(0f, 100f, 255f, 30f), color(255f, 50f, 0f, 30f), lerpVal)
+                    
+                    fill(heatCol)
+                    ellipse(x, y, glowSize, glowSize)
+                    
+                    // Core white pulse
+                    if (random(1f) > 0.95f) {
+                        fill(255f, 100f)
+                        ellipse(x, y, 2f, 2f)
+                    }
                 }
             }
         }
-
-        noLoop()
-        drawingFinishedCallback.invoke()
     }
 
     override val type: SketchArtType

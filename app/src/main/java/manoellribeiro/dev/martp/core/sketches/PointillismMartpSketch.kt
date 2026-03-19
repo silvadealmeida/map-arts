@@ -2,6 +2,7 @@ package manoellribeiro.dev.martp.core.sketches
 
 import manoellribeiro.dev.martp.core.models.failures.SketchArtType
 import processing.core.PImage
+import kotlin.math.abs
 
 class PointillismMartpSketch(
     private val horizontalTilesCount: Int,
@@ -19,56 +20,49 @@ class PointillismMartpSketch(
     canvasHeight,
     imagePath,
     drawingFinishedCallback
-)  {
-    override fun draw() {
-        val mapImage = loadImage(imagePath)
-        changePixelColors(mapImage)
-        drawArtFrame()
-        image(mapImage, frameThickness + framePadding, frameThickness + framePadding)
-        filter(ERODE)
-        fill(color(18, 13, 49))
-        pixelsToAddCircles.forEach {
-            ellipseMode(RADIUS)
-            ellipse(it.first.toFloat() + frameThickness + framePadding, it.second.toFloat() + frameThickness + framePadding, 5F, 5F)
-        }
+) {
+    private var mapImage: PImage? = null
+    private val dotColors = intArrayOf(
+        0xFFCC5803.toInt(), // Deep Orange
+        0xFFE2711D.toInt(), // Orange
+        0xFFFF9505.toInt(), // Golden
+        0xFFF7B733.toInt()  // Yellow
+    )
 
-        noLoop()
-        drawingFinishedCallback.invoke()
+    override fun setup() {
+        super.setup()
+        mapImage = loadImage(imagePath)
+        background(255f, 201f, 113f) // Canvas Base Color
+        drawArtFrame()
+        loop()
     }
 
-    private val pixelsToAddCircles = arrayListOf<Pair<Int, Int>>()
-
-    private fun changePixelColors(mapImage: PImage) {
-        val colorsArray = arrayListOf(
-            color(204, 88, 3),
-            color(226, 113, 29),
-            color(255, 149, 5),
-        )
-
-        var nextXPixelAllowedToPutCircle = 0F
-        var nextYPixelAllowedToPutCircle = 0F
-
-        mapImage.loadPixels()
-
-        for (y in 0..mapImage.height) {
-            for (x in 0..mapImage.width) {
-                val currentPixelColor = mapImage.get(x, y)
-                if(isStreetPixel(currentPixelColor) && y >= nextYPixelAllowedToPutCircle) {
-                    if(x >= nextXPixelAllowedToPutCircle) {
-                        pixelsToAddCircles.add(Pair(x, y))
-                        nextXPixelAllowedToPutCircle = nextXPixelAllowedToPutCircle + 7
-                    }
-                } else {
-                    mapImage.set(x, y, color(255, 201, 113))
+    override fun draw() {
+        mapImage?.let { img ->
+            img.loadPixels()
+            
+            // "Rain" of dots based on tilt
+            val dotDensity = map(abs(tiltX) + abs(tiltY), 0f, 20f, 10f, 100f).toInt()
+            
+            for (i in 0..dotDensity) {
+                val x = random(img.width.toFloat())
+                val y = random(img.height.toFloat())
+                
+                val pixelColor = img.get(x.toInt(), y.toInt())
+                
+                if (isStreetPixel(pixelColor)) {
+                    // Wind effect on dots using tilt
+                    val windX = tiltX * random(2f, 10f)
+                    val windY = tiltY * random(2f, 10f)
+                    
+                    noStroke()
+                    fill(dotColors[random(dotColors.size.toFloat()).toInt()], 200f)
+                    
+                    val size = random(3f, 8f) + (abs(tiltY) * 0.5f)
+                    ellipse(x + windX, y + windY, size, size)
                 }
             }
-            nextXPixelAllowedToPutCircle = 0F
-
-            if(y >= nextYPixelAllowedToPutCircle) {
-                nextYPixelAllowedToPutCircle = nextYPixelAllowedToPutCircle + 7
-            }
         }
-        mapImage.updatePixels()
     }
 
     override val type: SketchArtType

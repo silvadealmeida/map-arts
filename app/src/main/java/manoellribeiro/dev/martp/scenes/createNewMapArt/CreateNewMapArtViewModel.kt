@@ -3,11 +3,13 @@ package manoellribeiro.dev.martp.scenes.createNewMapArt
 import android.graphics.*
 import android.location.Location
 import android.util.Log
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import manoellribeiro.dev.martp.R
+import manoellribeiro.dev.martp.core.components.compose.theme.TwColors
 import manoellribeiro.dev.martp.core.data.local.MartpDatabase
 import manoellribeiro.dev.martp.core.data.local.entities.MapArtEntity
 import manoellribeiro.dev.martp.core.data.repositories.MartpRepository
@@ -46,8 +48,8 @@ class CreateNewMapArtViewModel @Inject constructor(
             val staticImagePath = repository.fetchStaticMapImageAsync(
                 longitude = location.longitude,
                 latitude = location.latitude,
-                mapWidth = canvasToDrawArtWidth - (2 * MartpSketch.frameThickness).toInt() - (2 * MartpSketch.framePadding).toInt(),
-                mapHeight = canvasToDrawArtHeight - (2 * MartpSketch.frameThickness).toInt() - (2 * MartpSketch.framePadding).toInt(),
+                mapWidth = canvasToDrawArtWidth,
+                mapHeight = canvasToDrawArtHeight,
                 dir = directory
             ).await()
             emitNewState(CreateNewMapArtUiState.ImageDownloaded(staticImagePath))
@@ -66,8 +68,8 @@ class CreateNewMapArtViewModel @Inject constructor(
             emitNewState(CreateNewMapArtUiState.ActionButtonLoading)
             val artId = UUID.randomUUID().toString()
             
-            // Apply "Snapshot Pro" footer before saving
-            val finalBitmap = applySnapshotProFooter(newArtBitMap)
+            // Snapshot Pro: Applying Gallery Footer
+            val finalBitmap = applySnapshotProFooter(newArtBitMap, title)
             
             val artsDir = File(directory.path + MartpDatabase.artsDirectoryName)
             if (!artsDir.exists()) artsDir.mkdirs()
@@ -102,56 +104,44 @@ class CreateNewMapArtViewModel @Inject constructor(
         }
     }
 
-    private fun applySnapshotProFooter(originalBitmap: Bitmap): Bitmap {
+    private fun applySnapshotProFooter(originalBitmap: Bitmap, title: String): Bitmap {
         val width = originalBitmap.width
         val height = originalBitmap.height
-        val footerHeight = (height * 0.12f).toInt()
+        val footerHeight = (height * 0.18f).toInt() // Slightly larger for elegance
         
-        val resultBitmap = Bitmap.createBitmap(width, height + footerHeight, originalBitmap.config ?: Bitmap.Config.ARGB_8888)
+        val resultBitmap = Bitmap.createBitmap(width, height + footerHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(resultBitmap)
         
-        // Draw original art
+        // Deep Space Background for the whole poster
+        canvas.drawColor(0xFF0F0F1A.toInt())
         canvas.drawBitmap(originalBitmap, 0f, 0f, null)
         
-        // Draw Footer Background (Deep Dark Blue/Black)
-        val paint = Paint().apply {
-            color = 0xFF0A0A19.toInt()
-            style = Paint.Style.FILL
-        }
-        canvas.drawRect(0f, height.toFloat(), width.toFloat(), (height + footerHeight).toFloat(), paint)
+        val paint = Paint().apply { isAntiAlias = true }
         
-        // Draw Coordinates Text
-        val textPaint = Paint().apply {
-            color = Color.WHITE
-            textSize = footerHeight * 0.3f
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            isAntiAlias = true
-        }
+        // Horizontal Divider (Neon Line)
+        paint.color = TwColors.PrimaryNeon.toArgb()
+        paint.strokeWidth = 2f
+        canvas.drawLine(width * 0.05f, height.toFloat(), width * 0.95f, height.toFloat(), paint)
         
+        // Art Title
+        paint.color = Color.WHITE
+        paint.textSize = footerHeight * 0.25f
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        canvas.drawText(title.uppercase(), width * 0.05f, height + (footerHeight * 0.4f), paint)
+        
+        // Coordinates (Monospace for Tech vibe)
+        paint.textSize = footerHeight * 0.12f
+        paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
+        paint.color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.6f).toArgb()
         val lat = String.format("%.6f", currentArtLocation?.latitude ?: 0.0)
         val lon = String.format("%.6f", currentArtLocation?.longitude ?: 0.0)
-        val coordsText = "LAT: $lat | LON: $lon"
+        canvas.drawText("LOC: $lat, $lon", width * 0.05f, height + (footerHeight * 0.65f), paint)
         
-        canvas.drawText(
-            coordsText, 
-            width * 0.05f, 
-            height + (footerHeight * 0.45f), 
-            textPaint
-        )
-        
-        // Draw Branding "Created with Martp"
-        val brandPaint = Paint().apply {
-            color = 0xFF6200EE.toInt() // Primary Purple
-            textSize = footerHeight * 0.2f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
-            isAntiAlias = true
-        }
-        canvas.drawText(
-            "CREATED WITH MARTP", 
-            width * 0.05f, 
-            height + (footerHeight * 0.75f), 
-            brandPaint
-        )
+        // "MINTED ON MARTP" Branding
+        paint.textAlign = Paint.Align.RIGHT
+        paint.color = TwColors.SecondaryNeon.toArgb()
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+        canvas.drawText("MINTED ON MARTP STUDIO", width * 0.95f, height + (footerHeight * 0.85f), paint)
         
         return resultBitmap
     }
@@ -162,19 +152,5 @@ class CreateNewMapArtViewModel @Inject constructor(
         } else {
             emitNewState(CreateNewMapArtUiState.DisableActionButton)
         }
-    }
-
-    fun getRandomInputHintsIds(): CreateNewMapArtInputsHint {
-        val titleHints = arrayListOf(
-            R.string.art_title_hint_city_center, R.string.art_title_hint_grandma_house, R.string.art_title_hint_botanical_garden
-        )
-        val descriptionHints = arrayListOf(
-            R.string.art_description_hint_beautiful_place, R.string.art_description_hint_special_place, R.string.art_description_hint_crazy_streets
-        )
-
-        return CreateNewMapArtInputsHint(
-            titleInputId = titleHints.random(),
-            descriptionInputId = descriptionHints.random()
-        )
     }
 }
