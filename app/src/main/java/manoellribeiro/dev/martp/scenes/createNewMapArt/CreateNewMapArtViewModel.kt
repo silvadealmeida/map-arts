@@ -52,7 +52,13 @@ class CreateNewMapArtViewModel @Inject constructor(
                 mapHeight = canvasToDrawArtHeight,
                 dir = directory
             ).await()
-            emitNewState(CreateNewMapArtUiState.ImageDownloaded(staticImagePath))
+            emitNewState(
+                CreateNewMapArtUiState.ImageDownloaded(
+                    staticMapImagePath = staticImagePath,
+                    latitude = location.latitude,
+                    longitude = location.longitude
+                )
+            )
         } catch (failure: Failure) {
             emitNewState(CreateNewMapArtUiState.Error(failure))
         }

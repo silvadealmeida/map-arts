@@ -3,6 +3,7 @@ package manoellribeiro.dev.martp.scenes.gallery
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,48 +11,71 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import coil.compose.AsyncImage
 import dagger.hilt.android.AndroidEntryPoint
 import manoellribeiro.dev.martp.R
-import manoellribeiro.dev.martp.core.components.compose.theme.*
+import manoellribeiro.dev.martp.core.components.compose.theme.NunitoFamily
 import manoellribeiro.dev.martp.core.data.local.entities.MapArtEntity
-import manoellribeiro.dev.martp.scenes.chooseArtStyle.ChooseArtStyleActivity
+import manoellribeiro.dev.martp.core.extensions.putExtra
+import manoellribeiro.dev.martp.core.models.failures.SketchArtType
+import manoellribeiro.dev.martp.scenes.createNewMapArt.CreateNewMapArtActivity
 import manoellribeiro.dev.martp.scenes.locationAcessDetails.LocationAccessDetailsActivity
 import manoellribeiro.dev.martp.scenes.martpProjectInfo.MartpProjectInfoActivity
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 @AndroidEntryPoint
 class GalleryActivity : ComponentActivity() {
@@ -66,38 +90,69 @@ class GalleryActivity : ComponentActivity() {
         setupRequireLocationPermissionLauncher()
 
         setContent {
-            val state by viewModel.state.observeAsState()
+            val state by viewModel.state.observeAsState(GalleryUiState.Loading)
+            val userArts = (state as? GalleryUiState.NotEmptyList)?.mapArts.orEmpty()
 
             Scaffold(
-                containerColor = ArtColors.Surface,
-                contentWindowInsets = WindowInsets.safeDrawing,
-                floatingActionButton = {
-                    if (state is GalleryUiState.NotEmptyList || state is GalleryUiState.EmptyList) {
-                        CreateArtFAB { verifyPermissionToAccessLocation() }
-                    }
-                }
-            ) { contentPadding ->
-                Column(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.safeDrawing
+            ) { paddingValues ->
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(contentPadding)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFF060816),
+                                    Color(0xFF0B1120),
+                                    Color(0xFF05070D)
+                                )
+                            )
+                        )
+                        .padding(paddingValues)
                 ) {
-                    // Top App Bar
-                    TopBar(onInfoClick = { openMartpProjectInfoActivity() })
+                    FloatingBackdrop()
 
-                    when (val currentState = state) {
-                        GalleryUiState.Loading -> LoadingState()
-                        GalleryUiState.EmptyList -> EmptyState { verifyPermissionToAccessLocation() }
-                        is GalleryUiState.NotEmptyList -> GalleryContent(
-                            mapArts = currentState.mapArts,
-                            onShareClick = { shareArtImage(it) },
-                            onCreateClick = { verifyPermissionToAccessLocation() }
-                        )
-                        is GalleryUiState.Error -> ErrorState(
-                            message = stringResource(currentState.failure.messageToBeDisplayedToUserId),
-                            onRetry = { viewModel.getUserMapArts() }
-                        )
-                        null -> {}
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        item {
+                            HomeTopBar(
+                                onInfoClick = {
+                                    startActivity(Intent(this@GalleryActivity, MartpProjectInfoActivity::class.java))
+                                }
+                            )
+                        }
+
+                        item {
+                            LandingHero(onStartClick = { verifyPermissionToAccessLocation() })
+                        }
+
+                        item {
+                            SignalStrip()
+                        }
+
+                        item {
+                            UserGallerySection(
+                                state = state,
+                                mapArts = userArts,
+                                onShareClick = { shareArtImage(it) },
+                                onRemixClick = { verifyPermissionToAccessLocation() }
+                            )
+                        }
+
+                        item {
+                            SocialGallerySection(
+                                userArts = userArts,
+                                onRemixClick = { verifyPermissionToAccessLocation() }
+                            )
+                        }
+
+                        item {
+                            InnovationSection()
+                        }
                     }
                 }
             }
@@ -109,473 +164,545 @@ class GalleryActivity : ComponentActivity() {
         viewModel.getUserMapArts()
     }
 
-    // ─── Top Bar ────────────────────────────────────────────────────────────
-
-    @Composable
-    private fun TopBar(onInfoClick: () -> Unit) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Map-Arts",
-                fontFamily = NunitoFamily,
-                fontWeight = FontWeight.Black,
-                fontStyle = FontStyle.Italic,
-                fontSize = 24.sp,
-                color = ArtColors.OnSurface,
-                letterSpacing = (-0.5).sp
-            )
-            IconButton(
-                onClick = onInfoClick,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(ArtColors.SurfaceContainerLow)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_info),
-                    contentDescription = "Info",
-                    tint = ArtColors.OnSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-
-    // ─── FAB ────────────────────────────────────────────────────────────────
-
-    @Composable
-    private fun CreateArtFAB(onClick: () -> Unit) {
-        FloatingActionButton(
-            onClick = onClick,
-            containerColor = ArtColors.Primary,
-            contentColor = ArtColors.OnPrimary,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.padding(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_my_location),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Create",
-                    fontFamily = NunitoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-            }
-        }
-    }
-
-    // ─── Gallery Content ────────────────────────────────────────────────────
-
-    @Composable
-    private fun GalleryContent(
-        mapArts: List<MapArtEntity>,
-        onShareClick: (String) -> Unit,
-        onCreateClick: () -> Unit
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 100.dp)
-        ) {
-            // Hero Section
-            item {
-                Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Curated Selection",
-                        fontFamily = NunitoFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = ArtColors.Tertiary,
-                        letterSpacing = 3.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Your Artworks",
-                        fontFamily = NunitoFamily,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 30.sp,
-                        color = ArtColors.OnSurface,
-                        letterSpacing = (-1).sp
-                    )
-                }
-            }
-
-            // Horizontal carousel of latest artworks
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(mapArts.take(5)) { art ->
-                        HeroArtCard(art = art, onShareClick = onShareClick)
-                    }
-                }
-            }
-
-            // "All Works" section
-            item {
-                Spacer(modifier = Modifier.height(32.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            ArtColors.SurfaceContainerLow,
-                            RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-                        )
-                        .padding(top = 24.dp, bottom = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "All Works",
-                            fontFamily = NunitoFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            color = ArtColors.OnSurface
-                        )
-                        // Decorative dots
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .background(ArtColors.TertiaryContainer, CircleShape)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .background(ArtColors.OutlineVariant, CircleShape)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .background(ArtColors.OutlineVariant, CircleShape)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Art list items
-            items(mapArts) { art ->
-                ArtListItem(art = art, onShareClick = onShareClick)
-            }
-        }
-    }
-
-    // ─── Hero Art Card (carousel) ───────────────────────────────────────────
-
-    @Composable
-    private fun HeroArtCard(art: MapArtEntity, onShareClick: (String) -> Unit) {
-        Box(
-            modifier = Modifier
-                .width(260.dp)
-                .aspectRatio(4f / 5f)
-                .clip(RoundedCornerShape(16.dp))
-                .clickable { /* detail view */ }
-        ) {
-            AsyncImage(
-                model = File(art.imagePathLocation),
-                contentDescription = art.title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            // Scrim gradient
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(artScrimBrush())
-            )
-            // Content overlay
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = formatDate(art.dateInMillis),
-                    fontFamily = NunitoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 9.sp,
-                    color = Color.White.copy(alpha = 0.7f),
-                    letterSpacing = 2.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = art.title,
-                    fontFamily = NunitoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            // Share button
-            IconButton(
-                onClick = { onShareClick(art.imagePathLocation) },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .size(36.dp)
-                    .background(Color.Black.copy(alpha = 0.3f), CircleShape)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_share),
-                    contentDescription = "Share",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-
-    // ─── Art List Item ──────────────────────────────────────────────────────
-
-    @Composable
-    private fun ArtListItem(art: MapArtEntity, onShareClick: (String) -> Unit) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(ArtColors.SurfaceContainerLow)
-                .clickable { /* detail */ }
-                .padding(horizontal = 24.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Thumbnail
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            ) {
-                AsyncImage(
-                    model = File(art.imagePathLocation),
-                    contentDescription = art.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-            // Info
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = art.title,
-                    fontFamily = NunitoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = ArtColors.Primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!art.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = art.description,
-                        fontFamily = NunitoFamily,
-                        fontSize = 13.sp,
-                        color = ArtColors.OnSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = formatDate(art.dateInMillis),
-                    fontFamily = NunitoFamily,
-                    fontSize = 11.sp,
-                    color = ArtColors.Outline,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            // Share
-            IconButton(
-                onClick = { onShareClick(art.imagePathLocation) },
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(ArtColors.SurfaceContainerLowest, CircleShape)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_share),
-                    contentDescription = "Share",
-                    tint = ArtColors.OnSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-
-    // ─── States ─────────────────────────────────────────────────────────────
-
-    @Composable
-    private fun LoadingState() {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = ArtColors.Primary)
-        }
-    }
-
-    @Composable
-    private fun EmptyState(onCreateClick: () -> Unit) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(48.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_adventure_map),
-                contentDescription = null,
-                modifier = Modifier.size(160.dp)
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            Text(
-                text = stringResource(R.string.gallery_empty_state_state_message),
-                fontFamily = NunitoFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp,
-                color = ArtColors.OnSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 24.sp
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-            Button(
-                onClick = onCreateClick,
-                colors = ButtonDefaults.buttonColors(containerColor = ArtColors.Primary),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.height(52.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_my_location),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.create_new_art),
-                    fontFamily = NunitoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun ErrorState(message: String, onRetry: () -> Unit) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(48.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = message,
-                fontFamily = NunitoFamily,
-                color = ArtColors.OnSurface,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(containerColor = ArtColors.Primary),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    stringResource(R.string.try_again),
-                    fontFamily = NunitoFamily,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-
-    // ─── Helpers ─────────────────────────────────────────────────────────────
-
-    private fun formatDate(millis: Long): String {
-        return SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(millis)).uppercase()
-    }
-
-    private fun shareArtImage(imagePathLocation: String) {
-        val sharingIntent = Intent(Intent.ACTION_SEND)
-        sharingIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        sharingIntent.type = "image/*"
-        val uri = FileProvider.getUriForFile(
-            this,
-            applicationContext.packageName + ".provider",
-            File(imagePathLocation)
-        )
-        sharingIntent.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_art_message))
-        sharingIntent.putExtra(Intent.EXTRA_STREAM, uri)
-        startActivity(Intent.createChooser(sharingIntent, "Share with"))
-    }
-
     private fun setupRequireLocationPermissionLauncher() {
         requireLocationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { wasGranted ->
-            if(wasGranted) {
-                openCreateNewMapArtScene()
+            if (wasGranted) {
+                openEditor()
             } else {
-                if(ActivityCompat.shouldShowRequestPermissionRationale(this@GalleryActivity, Manifest.permission.ACCESS_FINE_LOCATION)) {
-                    openLocationAccessDetailScene()
-                }
+                startActivity(Intent(this, LocationAccessDetailsActivity::class.java))
             }
         }
-    }
-
-    private fun openCreateNewMapArtScene() {
-        val intent = Intent(this, ChooseArtStyleActivity::class.java)
-        startActivity(intent)
-    }
-
-    private fun openLocationAccessDetailScene() {
-        val intent = Intent(this, LocationAccessDetailsActivity::class.java)
-        startActivity(intent)
-    }
-
-    private fun openMartpProjectInfoActivity() {
-        val intent = Intent(this, MartpProjectInfoActivity::class.java)
-        startActivity(intent)
     }
 
     private fun verifyPermissionToAccessLocation() {
-        val didUserAlreadyGivePermission = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        when {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED -> {
+                openEditor()
+            }
+            shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) -> {
+                startActivity(Intent(this, LocationAccessDetailsActivity::class.java))
+            }
+            else -> requireLocationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
 
-        when{
-            didUserAlreadyGivePermission -> {
-                openCreateNewMapArtScene()
-            }
-            ActivityCompat.shouldShowRequestPermissionRationale(
-                this@GalleryActivity,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) -> {
-                openLocationAccessDetailScene()
-            }
-            else -> {
-                requireLocationPermissionLauncher.launch(
-                    Manifest.permission.ACCESS_FINE_LOCATION
+    private fun openEditor() {
+        val intent = Intent(this, CreateNewMapArtActivity::class.java)
+        intent.putExtra(SketchArtType.CYBERPUNK)
+        startActivity(intent)
+    }
+
+    private fun shareArtImage(imagePath: String) {
+        val artFile = File(imagePath)
+        if (!artFile.exists()) return
+
+        val imageUri: Uri = FileProvider.getUriForFile(
+            this,
+            "manoellribeiro.dev.martp.provider",
+            artFile
+        )
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, imageUri)
+            putExtra(Intent.EXTRA_TEXT, "Mapa, arte e coordenadas em uma interface nova do Martp.")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        startActivity(Intent.createChooser(shareIntent, "Compartilhar arte"))
+    }
+}
+
+@Composable
+private fun FloatingBackdrop() {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val particles = listOf(
+            Triple(0.16f, 0.12f, 90f),
+            Triple(0.82f, 0.18f, 74f),
+            Triple(0.26f, 0.58f, 120f),
+            Triple(0.72f, 0.66f, 88f),
+            Triple(0.58f, 0.34f, 58f),
+            Triple(0.12f, 0.82f, 70f)
+        )
+
+        particles.forEachIndexed { index, (x, y, radius) ->
+            drawCircle(
+                color = if (index % 2 == 0) Color(0xFF72F1D1).copy(alpha = 0.09f) else Color(0xFF2E90FA).copy(alpha = 0.08f),
+                radius = radius,
+                center = Offset(size.width * x, size.height * y)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeTopBar(onInfoClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(
+                text = "MAP-ARTS",
+                color = Color(0xFF72F1D1),
+                fontFamily = NunitoFamily,
+                fontWeight = FontWeight.Black,
+                fontSize = 12.sp,
+                letterSpacing = 2.sp
+            )
+            Text(
+                text = "Glassmorphic dark studio",
+                color = Color.White.copy(alpha = 0.72f),
+                fontFamily = NunitoFamily,
+                fontSize = 13.sp
+            )
+        }
+
+        Surface(
+            color = Color.White.copy(alpha = 0.08f),
+            shape = CircleShape,
+            modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+        ) {
+            IconButton(onClick = onInfoClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_info),
+                    contentDescription = "Info",
+                    tint = Color.White
                 )
             }
         }
     }
 }
+
+@Composable
+private fun LandingHero(onStartClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(34.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(34.dp))
+            .padding(24.dp)
+    ) {
+        Column {
+            Text(
+                text = "START CREATING",
+                color = Color(0xFF72F1D1),
+                fontFamily = NunitoFamily,
+                fontWeight = FontWeight.Black,
+                fontSize = 12.sp,
+                letterSpacing = 2.5.sp
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Mapa escuro, vidro flutuante e uma unica entrada para criar sua obra.",
+                color = Color.White,
+                fontFamily = NunitoFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 30.sp,
+                lineHeight = 34.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "A home agora gira em torno do mapa e da experiencia de estudio. Sem dois botoes create art, sem heranca visual do layout antigo.",
+                color = Color.White.copy(alpha = 0.72f),
+                fontFamily = NunitoFamily,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
+            Spacer(modifier = Modifier.height(22.dp))
+            Button(
+                onClick = onStartClick,
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF72F1D1),
+                    contentColor = Color(0xFF04111D)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Start Creating",
+                    fontFamily = NunitoFamily,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 16.sp,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignalStrip() {
+    val items = listOf(
+        "Live Map Core",
+        "Glass Panels",
+        "Snapshot Pro",
+        "Social Remix",
+        "Tilt Reactive"
+    )
+
+    Row(
+        modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        items.forEach { item ->
+            Surface(
+                color = Color.White.copy(alpha = 0.06f),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+            ) {
+                Text(
+                    text = item,
+                    color = Color.White.copy(alpha = 0.84f),
+                    fontFamily = NunitoFamily,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserGallerySection(
+    state: GalleryUiState,
+    mapArts: List<MapArtEntity>,
+    onShareClick: (String) -> Unit,
+    onRemixClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(30.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(30.dp))
+            .padding(18.dp)
+    ) {
+        SectionHeader("Your gallery", "Obras publicadas e prontas para remix.")
+        Spacer(modifier = Modifier.height(16.dp))
+
+        when (state) {
+            GalleryUiState.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 28.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFF72F1D1))
+                }
+            }
+            is GalleryUiState.Error -> {
+                Text(
+                    text = "Nao foi possivel carregar sua galeria agora.",
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontFamily = NunitoFamily
+                )
+            }
+            GalleryUiState.EmptyList -> {
+                EmptyGalleryCard()
+            }
+            is GalleryUiState.NotEmptyList -> {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(mapArts) { art ->
+                        UserArtCard(
+                            art = art,
+                            onShareClick = { onShareClick(art.imagePathLocation) },
+                            onRemixClick = onRemixClick
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserArtCard(
+    art: MapArtEntity,
+    onShareClick: () -> Unit,
+    onRemixClick: () -> Unit
+) {
+    val date = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(art.dateInMillis))
+
+    Column(
+        modifier = Modifier
+            .width(240.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.Black.copy(alpha = 0.22f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+            .padding(14.dp)
+    ) {
+        AsyncImage(
+            model = File(art.imagePathLocation),
+            contentDescription = art.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clip(RoundedCornerShape(18.dp))
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = art.title,
+            color = Color.White,
+            fontFamily = NunitoFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = art.description ?: date,
+            color = Color.White.copy(alpha = 0.68f),
+            fontFamily = NunitoFamily,
+            fontSize = 13.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SmallGlassButton("Share", onShareClick)
+            SmallGlassButton("Remix", onRemixClick)
+        }
+    }
+}
+
+@Composable
+private fun EmptyGalleryCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.Black.copy(alpha = 0.2f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+            .padding(18.dp)
+    ) {
+        Text(
+            text = "Sua galeria ainda esta vazia.",
+            color = Color.White,
+            fontFamily = NunitoFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "O feed social abaixo ja deixa clara a nova identidade enquanto sua primeira arte nao chega.",
+            color = Color.White.copy(alpha = 0.7f),
+            fontFamily = NunitoFamily,
+            fontSize = 14.sp,
+            lineHeight = 20.sp
+        )
+    }
+}
+
+@Composable
+private fun SocialGallerySection(
+    userArts: List<MapArtEntity>,
+    onRemixClick: () -> Unit
+) {
+    val localContext = LocalContext.current
+    val inspiration = rememberSocialDrops()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(30.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(30.dp))
+            .padding(18.dp)
+    ) {
+        SectionHeader("Social Gallery", "Feed em clima Pinterest para remixar estilos.")
+        Spacer(modifier = Modifier.height(16.dp))
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(inspiration) { item ->
+                Column(
+                    modifier = Modifier
+                        .width(220.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(item.background)
+                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = item.title,
+                        color = Color.White,
+                        fontFamily = NunitoFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = item.description,
+                        color = Color.White.copy(alpha = 0.74f),
+                        fontFamily = NunitoFamily,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = item.meta,
+                        color = Color(0xFF72F1D1),
+                        fontFamily = NunitoFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    SmallGlassButton("Remixar", onRemixClick)
+                }
+            }
+
+            if (userArts.isNotEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .width(220.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0x222E90FA))
+                            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = "Seu acervo entrou no feed",
+                            color = Color.White,
+                            fontFamily = NunitoFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "As obras locais agora convivem com referencias curatoriais e blocos de remix.",
+                            color = Color.White.copy(alpha = 0.74f),
+                            fontFamily = NunitoFamily,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        SmallGlassButton(
+                            "Abrir studio",
+                            onClick = {
+                                localContext.startActivity(Intent(localContext, CreateNewMapArtActivity::class.java).putExtra(SketchArtType.CYBERPUNK))
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InnovationSection() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(30.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(30.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionHeader("Features 2.0", "Funcionalidades novas ja visiveis na experiencia.")
+        FeatureLine("Generative overlays", "Camadas reativas simulam comportamento de shader sobre o mapa vivo.")
+        FeatureLine("Snapshot Pro", "Exportacao ja sai com assinatura e coordenadas elegantes no rodape.")
+        FeatureLine("Social remix", "O feed ganhou blocos de remix e referencias para expandir estilos.")
+        FeatureLine("Mobile tilt", "O editor usa acelerometro para deslocar a mascara artistica.")
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, subtitle: String) {
+    Column {
+        Text(
+            text = title,
+            color = Color.White,
+            fontFamily = NunitoFamily,
+            fontWeight = FontWeight.Black,
+            fontSize = 22.sp
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            color = Color.White.copy(alpha = 0.68f),
+            fontFamily = NunitoFamily,
+            fontSize = 13.sp
+        )
+    }
+}
+
+@Composable
+private fun SmallGlassButton(title: String, onClick: () -> Unit) {
+    Surface(
+        color = Color.White.copy(alpha = 0.08f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Text(
+            text = title,
+            color = Color.White,
+            fontFamily = NunitoFamily,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun FeatureLine(title: String, body: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.Black.copy(alpha = 0.18f))
+            .padding(14.dp)
+    ) {
+        Text(
+            text = title,
+            color = Color(0xFF72F1D1),
+            fontFamily = NunitoFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 14.sp
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = body,
+            color = Color.White.copy(alpha = 0.72f),
+            fontFamily = NunitoFamily,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
+        )
+    }
+}
+
+private data class SocialDrop(
+    val title: String,
+    val description: String,
+    val meta: String,
+    val background: Brush
+)
+
+@Composable
+private fun rememberSocialDrops(): List<SocialDrop> = listOf(
+    SocialDrop(
+        title = "Cyber Atlas",
+        description = "Ruas em neon com corte editorial e foco em intersecoes.",
+        meta = "402 likes  •  remix aberto",
+        background = Brush.linearGradient(listOf(Color(0x332E90FA), Color(0x331B1E3A)))
+    ),
+    SocialDrop(
+        title = "Water Drift",
+        description = "Aquarela topografica com bordas suaves e peso organico.",
+        meta = "188 likes  •  mobile ready",
+        background = Brush.linearGradient(listOf(Color(0x339BDBFF), Color(0x33192332)))
+    ),
+    SocialDrop(
+        title = "Heat Pulse",
+        description = "Densidade urbana em pulsacao para posters e impressao.",
+        meta = "618 likes  •  snapshot pro",
+        background = Brush.linearGradient(listOf(Color(0x33FF6B8A), Color(0x33231118)))
+    )
+)
